@@ -29,4 +29,6 @@
     <string name="hidden_title">Mostrar de nuevo</string>
     <string name="hidden_empty">No hay elementos ocultos</string>
     <string name="launch_error">No se pudo abrir</string>
+    <string name="redirect_service_label">tvOS · Inicio al encender</string>
+    <string name="redirect_service_description">Abre tvOS en lugar del launcher de Google TV cuando apretás Home o encendés la tele.</string>
 </resources>

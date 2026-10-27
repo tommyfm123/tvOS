@@ -109,7 +109,7 @@ class AppRepository(
     private fun shortcutTiles() = listOf(
         shortcutTile(R.string.shortcut_network, Intent(Settings.ACTION_WIFI_SETTINGS), R.drawable.ic_card_network),
         shortcutTile(R.string.shortcut_picture, Intent(Settings.ACTION_DISPLAY_SETTINGS), R.drawable.ic_card_picture),
-        shortcutTile(R.string.shortcut_startup, Intent(Settings.ACTION_HOME_SETTINGS), R.drawable.ic_card_startup),
+        shortcutTile(R.string.shortcut_startup, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), R.drawable.ic_card_startup),
         shortcutTile(R.string.shortcut_hidden, null, R.drawable.ic_card_hidden, HIDDEN_ITEMS_KEY),
         shortcutTile(R.string.shortcut_all_settings, Intent(Settings.ACTION_SETTINGS), R.drawable.ic_card_settings),
     )

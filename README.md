@@ -98,29 +98,39 @@ adb connect IP:PUERTO_DE_CONEXION
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-4. Abrilo desde la lista de apps de la tele. En **Ajustes → Inicio al encender** podés elegirlo como app de inicio predeterminada.
+4. Abrilo desde la lista de apps de la tele.
 
-## Dejarlo como app de inicio
+## Abrirlo con Home y al encender la tele
+
+En muchas teles con Google TV, el botón **Home** abre el launcher de Google TV aunque otro launcher sea el predeterminado, y al despertar de la espera la tele vuelve a la última app. Para que este launcher tome ambos casos, el proyecto incluye un servicio de accesibilidad (`HomeRedirectService`) que:
+
+- abre este launcher cuando aparece la pantalla de inicio de Google TV (botón **Home**, arranque en frío);
+- lo abre cuando la pantalla se enciende al volver de la espera.
+
+No lee el contenido de la pantalla ni ningún dato: solo mira cuándo aparece la ventana de inicio de Google TV y cuándo se enciende la pantalla.
+
+Para activarlo, abrí **Ajustes → Inicio al encender** dentro de la app y activá **tvOS · Inicio al encender**. También podés hacerlo por adb:
 
 ```bash
-adb shell cmd role add-role-holder --user 0 android.app.role.HOME dev.tommy.tvlauncher
+adb shell settings put secure enabled_accessibility_services dev.tommy.tvlauncher/dev.tommy.tvlauncher.HomeRedirectService
+adb shell settings put secure accessibility_enabled 1
 ```
 
-Para volver al launcher original:
+Para revertirlo, desactivá el servicio en los ajustes de accesibilidad o ejecutá:
 
 ```bash
-adb shell cmd role add-role-holder --user 0 android.app.role.HOME com.google.android.apps.tv.launcherx
+adb shell settings delete secure enabled_accessibility_services
 ```
 
-### Limitación conocida
+Si tenías otros servicios de accesibilidad activos, no uses el comando anterior: quitá solo este desde los ajustes.
 
-En el firmware probado, el botón **Home** y el encendido siguen abriendo el launcher de Google TV aunque este sea la app de inicio predeterminada. Desactivar el launcher de Google TV **no es recomendable**: al apretar Home el sistema cae en una pantalla de recuperación. Si lo desactivaste, revertilo con:
+### Cómo se descartó otro camino
+
+Marcar la app como predeterminada con `cmd role add-role-holder ... android.app.role.HOME` no alcanza en el firmware probado: el botón Home sigue abriendo Google TV. Desactivar el launcher de Google TV (`com.google.android.apps.tv.launcherx`) **tampoco es una opción**: al apretar Home el sistema cae en una pantalla de recuperación. Si lo desactivaste, revertilo con:
 
 ```bash
 adb shell pm enable com.google.android.apps.tv.launcherx
 ```
-
-Los launchers de terceros que reemplazan el botón Home suelen apoyarse en un servicio de accesibilidad. Este proyecto no lo incluye todavía.
 
 ## Imágenes propias
 
@@ -147,6 +157,7 @@ app/src/main/java/dev/tommy/tvlauncher/
 ├── ArtRepository.kt         Imágenes incluidas y carpeta de arte del usuario
 ├── PortRepository.kt        Entradas HDMI desde TvInputManager
 ├── PortArtFactory.kt        Imagen por defecto de los tiles HDMI
+├── HomeRedirectService.kt   Abre el launcher con Home y al encender la tele
 └── Motion.kt                Curva de animación compartida
 ```
 
@@ -161,7 +172,6 @@ app/src/main/java/dev/tommy/tvlauncher/
 
 - Detección automática de consolas por HDMI-CEC para asignar su logo.
 - Selector de wallpaper dentro de la app.
-- Servicio de accesibilidad opcional para tomar el botón Home.
 - Traducciones.
 
 ## Créditos y avisos
