@@ -72,7 +72,7 @@ class ScreensaverView(context: Context) : FrameLayout(context) {
 
     private fun loadWallpaper() {
         executor.execute {
-            val wallpaperId = wallpaperRepository.resolveId(customization.wallpaperId())
+            val wallpaperId = wallpaperRepository.currentId(customization)
             val sharp = wallpaperRepository.loadSharp(wallpaperId) ?: return@execute
             val luminance = wallpaperRepository.averageLuminance(sharp)
             handler.post { showWallpaper(sharp, luminance) }

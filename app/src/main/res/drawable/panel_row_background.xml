@@ -1,17 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:enterFadeDuration="@integer/panel_row_fade_in_ms"
+    android:exitFadeDuration="@integer/panel_row_fade_out_ms">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
             <solid android:color="@color/selector_fill" />
             <stroke
                 android:width="@dimen/glass_stroke_width"
                 android:color="@color/glass_border" />
-            <corners android:radius="@dimen/menu_selector_radius" />
+            <corners android:radius="@dimen/panel_row_corner" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@android:color/transparent" />
+            <corners android:radius="@dimen/panel_row_corner" />
         </shape>
     </item>
 </selector>

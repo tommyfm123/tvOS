@@ -26,6 +26,7 @@ private const val LUMA_RED = 0.2126f
 private const val LUMA_GREEN = 0.7152f
 private const val LUMA_BLUE = 0.0722f
 private const val MAX_CHANNEL = 255f
+private const val MS_PER_MINUTE = 60_000L
 private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp")
 
 private const val DIM_LUMINANCE_THRESHOLD = 0.3f
@@ -40,6 +41,18 @@ fun wallpaperDimAlpha(luminance: Float, base: Float = 0f) =
 class WallpaperRepository(private val context: Context) {
     fun options(): List<WallpaperOption> = assetOptions() + userOptions()
 
+    fun currentId(customization: Customization): String {
+        val ids = options().map { it.id }
+        if (!customization.rotationEnabled()) return resolveId(customization.wallpaperId())
+        val slot = System.currentTimeMillis() / rotationIntervalMs(customization)
+        return ids[(slot % ids.size).toInt()]
+    }
+
+    fun millisUntilRotation(customization: Customization): Long {
+        val interval = rotationIntervalMs(customization)
+        return interval - System.currentTimeMillis() % interval
+    }
+
     fun resolveId(id: String) = if (options().any { it.id == id }) id else DEFAULT_WALLPAPER_ID
 
     fun loadSharp(id: String): Bitmap? = if (isUser(id)) decodeUser(id) else decodeAsset(id, SHARP_FILE)
@@ -53,6 +66,8 @@ class WallpaperRepository(private val context: Context) {
         val pixel = Bitmap.createScaledBitmap(bitmap, 1, 1, true).getPixel(0, 0)
         return (LUMA_RED * Color.red(pixel) + LUMA_GREEN * Color.green(pixel) + LUMA_BLUE * Color.blue(pixel)) / MAX_CHANNEL
     }
+
+    private fun rotationIntervalMs(customization: Customization) = customization.rotationMinutes() * MS_PER_MINUTE
 
     private fun isUser(id: String) = id.startsWith(USER_PREFIX)
 

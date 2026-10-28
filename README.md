@@ -57,6 +57,7 @@ Escrito en **Kotlin** con **Views nativas en XML**, sin Compose ni librerías pe
 
 **Personalización (dentro de Ajustes)**
 - **Fondos:** 12 fondos con versión desenfocada para el vidrio y oscurecido automático en los claros para que el texto se lea siempre. También podés sumar los tuyos (ver [Fondos propios](#fondos-propios)).
+- **Rotar fondos:** cambia el fondo solo cada 10 min, 30 min o 1 hora. Elegir un fondo a mano desactiva la rotación.
 - **Avisos de consola:** una pastilla de vidrio arriba a la derecha, con el logo, aparece sobre cualquier app cuando conectás algo por HDMI, con su nombre si la tele lo reporta. Mientras se ve, **OK** en el control abre esa entrada. Requiere el servicio de [Inicio al encender](#abrirlo-con-home-y-al-encender-la-tele).
 - **Pantalla en reposo:** wallpaper con movimiento lento, reloj, fecha y clima. El bloque de información cambia de esquina cada 90 s. Se puede probar desde el mismo panel.
 
@@ -103,9 +104,12 @@ sdk.dir=/ruta/al/Android/sdk
 adb pair IP:PUERTO_DE_VINCULACION
 adb connect IP:PUERTO_DE_CONEXION
 adb install -r app/build/outputs/apk/release/app-release.apk
+adb shell cmd package compile -m speed -f dev.tommy.tvlauncher
 ```
 
 4. Abrilo desde la lista de apps de la tele.
+
+Al reinstalar el APK, Android puede desactivar el servicio de accesibilidad: volvé a activarlo (ver la sección siguiente).
 
 ## Abrirlo con Home y al encender la tele
 
@@ -141,7 +145,7 @@ adb shell pm enable com.google.android.apps.tv.launcherx
 
 ## Pantalla en reposo
 
-La app registra su propia pantalla en reposo. Para usarla como salvapantallas del sistema, abrí **Ajustes → Pantalla en reposo → Elegir en el sistema** y elegí **tvOS**, o por adb:
+La app registra su propia pantalla en reposo. Para usarla como salvapantallas del sistema, abrí **Ajustes → Pantalla en reposo → Usar como protector de pantalla**. Si la app tiene el permiso `WRITE_SECURE_SETTINGS` lo activa directamente (se concede una vez por adb: `adb shell pm grant dev.tommy.tvlauncher android.permission.WRITE_SECURE_SETTINGS`); si no, abre los ajustes del sistema para que elijas **tvOS** en *Protector de pantalla*. También podés hacerlo por adb:
 
 ```bash
 adb shell settings put secure screensaver_components dev.tommy.tvlauncher/dev.tommy.tvlauncher.ScreensaverService

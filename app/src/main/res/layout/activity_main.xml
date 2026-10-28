@@ -109,7 +109,10 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="bottom"
                     android:layout_marginBottom="@dimen/home_row_margin_bottom"
+                    android:clipChildren="false"
                     android:clipToPadding="false"
+                    android:fadingEdgeLength="@dimen/fade_edge_row"
+                    android:requiresFadingEdge="horizontal"
                     android:overScrollMode="never"
                     android:paddingHorizontal="@dimen/row_padding_horizontal"
                     android:paddingVertical="@dimen/row_padding_vertical" />
@@ -125,9 +128,12 @@
                     android:id="@+id/apps_grid"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
+                    android:clipChildren="false"
                     android:clipToPadding="false"
+                    android:fadingEdgeLength="@dimen/fade_edge_list"
                     android:overScrollMode="never"
                     android:paddingHorizontal="@dimen/grid_padding_horizontal"
+                    android:requiresFadingEdge="vertical"
                     android:paddingTop="@dimen/grid_padding_top"
                     android:paddingBottom="@dimen/row_padding_vertical" />
 
@@ -152,11 +158,12 @@
                     android:layout_marginBottom="@dimen/settings_card_margin_bottom"
                     android:padding="@dimen/menu_padding">
 
-                    <ScrollView
+                    <dev.tommy.tvlauncher.SmoothScrollView
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:fadingEdge="none"
+                        android:fadingEdgeLength="@dimen/fade_edge_list"
                         android:overScrollMode="never"
+                        android:requiresFadingEdge="vertical"
                         android:scrollbars="none">
 
                         <LinearLayout
@@ -164,7 +171,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical" />
-                    </ScrollView>
+                    </dev.tommy.tvlauncher.SmoothScrollView>
                 </dev.tommy.tvlauncher.GlassFrameLayout>
             </FrameLayout>
 
@@ -230,8 +237,9 @@
                     android:id="@+id/menu_scroll"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fadingEdge="none"
+                    android:fadingEdgeLength="@dimen/fade_edge_list"
                     android:overScrollMode="never"
+                    android:requiresFadingEdge="vertical"
                     android:scrollbars="none">
 
                     <FrameLayout

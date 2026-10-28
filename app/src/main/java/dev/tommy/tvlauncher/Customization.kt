@@ -9,9 +9,12 @@ private const val ART_PREFERENCE_PREFIX = "art:"
 private const val LABEL_PREFERENCE_PREFIX = "label:"
 private const val WALLPAPER_PREFERENCE = "wallpaper"
 private const val CONSOLE_NOTICES_PREFERENCE = "console_notices_enabled"
+private const val ROTATION_PREFERENCE = "rotation_enabled"
+private const val ROTATION_MINUTES_PREFERENCE = "rotation_minutes"
 private const val WEATHER_PREFERENCE = "weather_enabled"
 private const val WEATHER_CITY_PREFERENCE = "weather_city"
 private const val ORDER_SEPARATOR = "\n"
+const val DEFAULT_ROTATION_MINUTES = 30
 
 class Customization(context: Context) {
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
@@ -44,6 +47,14 @@ class Customization(context: Context) {
     fun setWallpaperId(id: String) = setOrRemove(WALLPAPER_PREFERENCE, id)
 
 
+
+    fun rotationEnabled() = preferences.getBoolean(ROTATION_PREFERENCE, false)
+
+    fun setRotationEnabled(enabled: Boolean) = preferences.edit().putBoolean(ROTATION_PREFERENCE, enabled).apply()
+
+    fun rotationMinutes() = preferences.getInt(ROTATION_MINUTES_PREFERENCE, DEFAULT_ROTATION_MINUTES)
+
+    fun setRotationMinutes(minutes: Int) = preferences.edit().putInt(ROTATION_MINUTES_PREFERENCE, minutes).apply()
 
     fun consoleNoticesEnabled() = preferences.getBoolean(CONSOLE_NOTICES_PREFERENCE, true)
 

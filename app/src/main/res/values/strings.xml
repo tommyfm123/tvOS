@@ -40,7 +40,15 @@
     <string name="row_weather">Mostrar clima</string>
     <string name="row_city">Ciudad del clima</string>
     <string name="row_preview_saver">Probar pantalla en reposo</string>
-    <string name="row_choose_saver">Elegir en el sistema</string>
+    <string name="row_choose_saver">Usar como protector de pantalla</string>
+    <string name="saver_applied">tvOS es ahora tu protector de pantalla</string>
+    <string name="saver_guide">Elegí «tvOS» en Preferencias del dispositivo → Protector de pantalla</string>
+    <string name="row_rotate">Rotar fondos</string>
+    <string name="row_rotate_interval">Cambiar cada</string>
+    <string name="rotation_automatic">Rotación automática</string>
+    <string name="rotation_10_minutes">10 min</string>
+    <string name="rotation_30_minutes">30 min</string>
+    <string name="rotation_1_hour">1 hora</string>
     <string name="city_automatic">Automática</string>
     <string name="city_title">Ciudad del clima</string>
     <string name="notice_needs_service">Activá «tvOS · Inicio al encender» en Ajustes → Inicio al encender</string>

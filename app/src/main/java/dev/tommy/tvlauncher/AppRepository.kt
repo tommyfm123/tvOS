@@ -65,6 +65,7 @@ class AppRepository(
         val key = keyOf(resolveInfo)
         val artId = customization.artFor(key) ?: artRepository.defaultArtIdFor(activityInfo.packageName)
         val image = artId?.let(artRepository::load) ?: activityInfo.loadBanner(packageManager)
+        val tileImage = image ?: resolveInfo.loadIcon(packageManager)
         val launchIntent = Intent(Intent.ACTION_MAIN)
             .setClassName(activityInfo.packageName, activityInfo.name)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -73,8 +74,9 @@ class AppRepository(
             kind = TileKind.APP,
             label = customization.labelFor(key) ?: resolveInfo.loadLabel(packageManager).toString(),
             launchIntent = launchIntent,
-            tileImage = image ?: resolveInfo.loadIcon(packageManager),
+            tileImage = tileImage,
             hasBanner = image != null,
+            glowColor = glowColorOf(tileImage),
             packageName = activityInfo.packageName,
             canUninstall = isUserInstalled(activityInfo.applicationInfo),
         )
@@ -93,13 +95,15 @@ class AppRepository(
         val label = customization.labelFor(key) ?: defaultPortLabel(port)
         val artId = customization.artFor(key) ?: artRepository.detectArtId(port.deviceName)
         val passthroughUri = TvContract.buildChannelUriForPassthroughInput(port.inputId)
+        val tileImage = artId?.let(artRepository::load) ?: PortArtFactory.create(context, label)
         return Tile(
             key = key,
             kind = TileKind.PORT,
             label = label,
             launchIntent = Intent(Intent.ACTION_VIEW, passthroughUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            tileImage = artId?.let(artRepository::load) ?: PortArtFactory.create(context, label),
+            tileImage = tileImage,
             hasBanner = true,
+            glowColor = glowColorOf(tileImage),
         )
     }
 

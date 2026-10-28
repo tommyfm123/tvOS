@@ -24,6 +24,7 @@
     <color name="scroll_edge_end">#00000000</color>
     <color name="notice_fill">#E61C1C1E</color>
     <color name="thumb_focus_border">#B3FFFFFF</color>
+    <color name="chip_text_selected">#1C1C1E</color>
     <color name="switch_on">#30D158</color>
     <color name="switch_off">#48484A</color>
 </resources>

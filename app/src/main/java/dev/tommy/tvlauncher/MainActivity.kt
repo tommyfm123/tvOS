@@ -1,6 +1,11 @@
 package dev.tommy.tvlauncher
 
+import android.Manifest
 import android.app.Activity
+import android.content.ComponentName
+import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -26,13 +31,16 @@ private const val ENTRANCE_TILE_STAGGER_MS = 55L
 private const val ENTRANCE_STAGGERED_TILES = 7
 private const val HOME_SECTION_INDEX = 0
 private const val APPS_GRID_COLUMNS = 4
-private const val SECTION_ANIMATION_MS = 200L
+private const val SECTION_ANIMATION_MS = 160L
 private const val BACKDROP_ANIMATION_MS = 260L
 private const val VISIBLE_ALPHA = 1f
 private const val HIDDEN_ALPHA = 0f
 private const val PACKAGE_URI_SCHEME = "package"
 private const val MOVE_BACKWARD = -1
 private const val MOVE_FORWARD = 1
+private const val SCREENSAVER_COMPONENTS_SETTING = "screensaver_components"
+private const val SCREENSAVER_ENABLED_SETTING = "screensaver_enabled"
+private const val ROTATION_TICK_MARGIN_MS = 500L
 
 private class FocusTarget(val key: String, val row: RecyclerView, val fallbackPosition: Int)
 
@@ -41,6 +49,8 @@ class MainActivity : Activity(), SettingsActions {
     private val homeAdapter = createAdapter()
     private val appsAdapter = createAdapter()
     private val packageChangeReceiver = PackageChangeReceiver(::loadContent)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val rotationTask = Runnable(::rotateWallpaper)
     private lateinit var customization: Customization
     private lateinit var artRepository: ArtRepository
     private lateinit var wallpaperRepository: WallpaperRepository
@@ -58,6 +68,7 @@ class MainActivity : Activity(), SettingsActions {
     private lateinit var homeRow: RecyclerView
     private lateinit var sections: List<View>
     private var selectedSection = HOME_SECTION_INDEX
+    private var appliedWallpaperId: String? = null
     private var hiddenTiles: List<Tile> = emptyList()
     private var pendingFocus: FocusTarget? = null
     private var isEntrancePending = true
@@ -79,13 +90,20 @@ class MainActivity : Activity(), SettingsActions {
         prepareEntrance()
         playEntrance()
         registerReceiver(packageChangeReceiver, PackageChangeReceiver.intentFilter())
-        applyWallpaper(customization.wallpaperId())
+        applyWallpaper()
         loadContent()
     }
 
     override fun onResume() {
         super.onResume()
-        if (::homeWeather.isInitialized) homeWeather.refresh()
+        homeWeather.refresh()
+        applyWallpaper()
+        scheduleRotation()
+    }
+
+    override fun onPause() {
+        mainHandler.removeCallbacks(rotationTask)
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -100,7 +118,17 @@ class MainActivity : Activity(), SettingsActions {
         if (!tabBar.hasFocus()) tabBar.focusSelectedTab()
     }
 
-    override fun onWallpaperSelected(id: String) = applyWallpaper(id)
+    override fun onWallpaperChanged() {
+        applyWallpaper()
+        scheduleRotation()
+    }
+
+    override fun onUseAsScreensaver() {
+        val isPermitted = checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+        if (isPermitted) return applyScreensaver()
+        Toast.makeText(this, R.string.saver_guide, Toast.LENGTH_LONG).show()
+        startSafely(Intent(Settings.ACTION_SETTINGS))
+    }
 
     override fun onEditCity() {
         tileMenu.promptText(getString(R.string.city_title), customization.weatherCity()) { city ->
@@ -127,9 +155,29 @@ class MainActivity : Activity(), SettingsActions {
 
     private fun createAdapter() = AppAdapter(::launchTile, ::openTileMenu)
 
-    private fun applyWallpaper(id: String) {
+    private fun applyScreensaver() {
+        val component = ComponentName(this, ScreensaverService::class.java).flattenToString()
+        Settings.Secure.putString(contentResolver, SCREENSAVER_COMPONENTS_SETTING, component)
+        Settings.Secure.putInt(contentResolver, SCREENSAVER_ENABLED_SETTING, 1)
+        Toast.makeText(this, R.string.saver_applied, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun scheduleRotation() {
+        mainHandler.removeCallbacks(rotationTask)
+        if (!customization.rotationEnabled()) return
+        mainHandler.postDelayed(rotationTask, wallpaperRepository.millisUntilRotation(customization) + ROTATION_TICK_MARGIN_MS)
+    }
+
+    private fun rotateWallpaper() {
+        applyWallpaper()
+        scheduleRotation()
+    }
+
+    private fun applyWallpaper() {
+        val resolvedId = wallpaperRepository.currentId(customization)
+        if (resolvedId == appliedWallpaperId) return
+        appliedWallpaperId = resolvedId
         loaderExecutor.execute {
-            val resolvedId = wallpaperRepository.resolveId(id)
             val sharp = wallpaperRepository.loadSharp(resolvedId)
             val blur = wallpaperRepository.loadBlur(resolvedId)
             if (sharp == null || blur == null) return@execute
@@ -229,7 +277,7 @@ class MainActivity : Activity(), SettingsActions {
 
     private fun bindSettings() {
         settingsCard.cornerRadius = resources.getDimension(R.dimen.menu_corner)
-        settingsPanel = SettingsPanel(findViewById(R.id.settings_rows), customization, wallpaperRepository, this)
+        settingsPanel = SettingsPanel(findViewById(R.id.settings_rows), customization, wallpaperRepository, this, loaderExecutor)
     }
 
     private fun bindHomeWeather() {

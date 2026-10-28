@@ -5,14 +5,15 @@
     android:background="@drawable/notice_background"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingHorizontal="@dimen/notice_padding_horizontal"
+    android:paddingStart="@dimen/notice_padding_start"
+    android:paddingEnd="@dimen/notice_padding_end"
     android:paddingVertical="@dimen/notice_padding_vertical">
 
     <ImageView
         android:id="@+id/notice_art"
-        android:layout_width="@dimen/notice_art_width"
-        android:layout_height="@dimen/notice_art_height"
-        android:background="@drawable/tile_background_banner"
+        android:layout_width="@dimen/notice_art_size"
+        android:layout_height="@dimen/notice_art_size"
+        android:background="@drawable/notice_art_background"
         android:clipToOutline="true"
         android:importantForAccessibility="no"
         android:scaleType="centerCrop" />
@@ -21,7 +22,6 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/notice_gap"
-        android:layout_marginEnd="@dimen/notice_gap"
         android:orientation="vertical">
 
         <TextView

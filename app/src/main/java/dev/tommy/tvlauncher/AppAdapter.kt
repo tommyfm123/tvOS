@@ -1,5 +1,6 @@
 package dev.tommy.tvlauncher
 
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -11,7 +12,8 @@ private const val FOCUSED_SCALE = 1.1f
 private const val IDLE_SCALE = 1f
 private const val FOCUSED_ALPHA = 1f
 private const val HIDDEN_ALPHA = 0f
-private const val FOCUS_ANIMATION_MS = 180L
+private const val FOCUS_ANIMATION_MS = 150L
+private const val IDLE_GLOW_ALPHA = 0.55f
 
 class AppAdapter(
     private val onTileClick: (Tile) -> Unit,
@@ -47,6 +49,7 @@ class AppAdapter(
         View.OnLongClickListener {
         private val tileImage: ImageView = itemView.findViewById(R.id.tile_image)
         private val tileLabel: TextView = itemView.findViewById(R.id.tile_label)
+        private val tileGlow: ImageView = itemView.findViewById(R.id.tile_glow)
         private val iconPadding = itemView.resources.getDimensionPixelSize(R.dimen.tile_icon_padding)
         private var tile: Tile? = null
 
@@ -64,6 +67,9 @@ class AppAdapter(
             tileImage.setPadding(padding, padding, padding, padding)
             tileImage.scaleType = if (boundTile.hasBanner) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
             tileImage.setImageDrawable(boundTile.tileImage.constantState?.newDrawable() ?: boundTile.tileImage)
+            tileGlow.setImageBitmap(GlowMask.of(itemView.resources))
+            tileGlow.imageTintList = ColorStateList.valueOf(boundTile.glowColor)
+            tileGlow.alpha = IDLE_GLOW_ALPHA
             tileLabel.text = boundTile.label
             tileLabel.alpha = HIDDEN_ALPHA
             itemView.scaleX = IDLE_SCALE
@@ -87,6 +93,8 @@ class AppAdapter(
             val labelShift = if (hasFocus) -(FOCUSED_SCALE - IDLE_SCALE) * labelOffset else 0f
             val labelScale = IDLE_SCALE / scale
             view.animate().scaleX(scale).scaleY(scale)
+                .setDuration(FOCUS_ANIMATION_MS).setInterpolator(appleEaseOut).start()
+            tileGlow.animate().alpha(if (hasFocus) FOCUSED_ALPHA else IDLE_GLOW_ALPHA)
                 .setDuration(FOCUS_ANIMATION_MS).setInterpolator(appleEaseOut).start()
             tileLabel.animate().alpha(labelAlpha).translationY(labelShift).scaleX(labelScale).scaleY(labelScale)
                 .setDuration(FOCUS_ANIMATION_MS).setInterpolator(appleEaseOut).start()

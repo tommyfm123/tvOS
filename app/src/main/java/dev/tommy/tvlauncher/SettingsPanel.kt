@@ -1,6 +1,7 @@
 package dev.tommy.tvlauncher
 
 import android.content.Intent
+import android.animation.LayoutTransition
 import android.graphics.Typeface
 import android.provider.Settings
 import android.util.TypedValue
@@ -12,19 +13,27 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
+import java.util.concurrent.Executor
 
 private const val THUMB_FOCUS_SCALE = 1.06f
 private const val THUMB_FOCUS_MS = 160L
 private const val FULL_SCALE = 1f
 private const val PANEL_FONT_FAMILY = "sans-serif-medium"
 private const val WALLPAPER_TITLE_TAG = "wallpaper-title"
+private const val LAYOUT_TRANSITION_MS = 240L
+private val ROTATION_CHOICES = listOf(
+    10 to R.string.rotation_10_minutes,
+    DEFAULT_ROTATION_MINUTES to R.string.rotation_30_minutes,
+    60 to R.string.rotation_1_hour,
+)
 const val CITY_ROW_TAG = "city-row"
 
 interface SettingsActions {
-    fun onWallpaperSelected(id: String)
+    fun onWallpaperChanged()
     fun onEditCity()
     fun onWeatherChanged()
     fun onStartIntent(intent: Intent)
+    fun onUseAsScreensaver()
     fun onPreviewConsoleNotice()
     fun onShowHiddenItems()
 }
@@ -34,10 +43,14 @@ class SettingsPanel(
     private val customization: Customization,
     private val wallpaperRepository: WallpaperRepository,
     private val actions: SettingsActions,
+    private val decodeExecutor: Executor,
 ) : View.OnFocusChangeListener {
     private val context = rows.context
     private val resources = rows.resources
     private val thumbnails = mutableListOf<ImageView>()
+    private val intervalChips = mutableListOf<TextView>()
+    private val rowTransition = createRowTransition()
+    private var intervalRow: View? = null
 
     init {
         build()
@@ -55,26 +68,98 @@ class SettingsPanel(
     }
 
     private fun build() {
+        rows.layoutTransition = null
         rows.removeAllViews()
         thumbnails.clear()
+        intervalChips.clear()
         val selectedId = wallpaperRepository.resolveId(customization.wallpaperId())
         val options = wallpaperRepository.options()
         rows.addView(sectionTitle(wallpaperTitle(options, selectedId), WALLPAPER_TITLE_TAG))
         rows.addView(wallpaperStrip(options, selectedId))
         rows.addView(sectionTitle(context.getString(R.string.section_general)))
+        rows.addView(switchRow(R.drawable.ic_row_palette, R.string.row_rotate, customization.rotationEnabled(), ::changeRotation))
+        rows.addView(intervalRow().also { intervalRow = it })
         rows.addView(switchRow(R.drawable.ic_row_console, R.string.row_console_notices, customization.consoleNoticesEnabled(), customization::setConsoleNoticesEnabled))
         rows.addView(actionRow(R.drawable.ic_row_play, R.string.row_preview_notice, null, actions::onPreviewConsoleNotice))
         rows.addView(switchRow(R.drawable.ic_weather_partly_day, R.string.row_weather, customization.weatherEnabled(), ::changeWeather))
         rows.addView(actionRow(R.drawable.ic_row_pin, R.string.row_city, cityValue(), actions::onEditCity, CITY_ROW_TAG))
         rows.addView(sectionTitle(context.getString(R.string.section_screensaver)))
         rows.addView(intentRow(R.drawable.ic_row_play, R.string.row_preview_saver, Intent(context, ScreensaverPreviewActivity::class.java)))
-        rows.addView(intentRow(R.drawable.ic_settings, R.string.row_choose_saver, Intent(Settings.ACTION_DREAM_SETTINGS)))
+        rows.addView(actionRow(R.drawable.ic_settings, R.string.row_choose_saver, null, actions::onUseAsScreensaver))
         rows.addView(sectionTitle(context.getString(R.string.section_system)))
         rows.addView(intentRow(R.drawable.ic_card_network, R.string.shortcut_network, Intent(Settings.ACTION_WIFI_SETTINGS)))
         rows.addView(intentRow(R.drawable.ic_card_picture, R.string.shortcut_picture, Intent(Settings.ACTION_DISPLAY_SETTINGS)))
         rows.addView(intentRow(R.drawable.ic_card_startup, R.string.shortcut_startup, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
         rows.addView(actionRow(R.drawable.ic_card_hidden, R.string.shortcut_hidden, null, actions::onShowHiddenItems))
         rows.addView(intentRow(R.drawable.ic_card_settings, R.string.shortcut_all_settings, Intent(Settings.ACTION_SETTINGS)))
+        rows.post { rows.layoutTransition = rowTransition }
+    }
+
+    private fun createRowTransition() = LayoutTransition().apply {
+        setDuration(LAYOUT_TRANSITION_MS)
+        setInterpolator(LayoutTransition.APPEARING, appleEaseOut)
+        setInterpolator(LayoutTransition.DISAPPEARING, appleEaseOut)
+        setInterpolator(LayoutTransition.CHANGING, appleEaseOut)
+        setInterpolator(LayoutTransition.CHANGE_APPEARING, appleEaseOut)
+        setInterpolator(LayoutTransition.CHANGE_DISAPPEARING, appleEaseOut)
+        enableTransitionType(LayoutTransition.CHANGING)
+    }
+
+    private fun changeRotation(enabled: Boolean) {
+        customization.setRotationEnabled(enabled)
+        intervalRow?.visibility = if (enabled) View.VISIBLE else View.GONE
+        refreshWallpaperHeading()
+        actions.onWallpaperChanged()
+    }
+
+    private fun intervalRow(): View {
+        val padding = resources.getDimensionPixelSize(R.dimen.menu_row_padding)
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = resources.getDimensionPixelSize(R.dimen.panel_row_height)
+            setPadding(padding, 0, padding, 0)
+            visibility = if (customization.rotationEnabled()) View.VISIBLE else View.GONE
+        }
+        row.addView(rowIcon(R.drawable.ic_row_clock, resources.getDimensionPixelSize(R.dimen.menu_icon_size)))
+        row.addView(rowLabel(R.string.row_rotate_interval))
+        ROTATION_CHOICES.forEach { (minutes, labelRes) -> row.addView(intervalChip(minutes, labelRes)) }
+        return row
+    }
+
+    private fun intervalChip(minutes: Int, labelRes: Int) = TextView(context).apply {
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { marginStart = resources.getDimensionPixelSize(R.dimen.chip_gap) }
+        setText(labelRes)
+        setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.menu_title_text_size))
+        setTextColor(context.getColorStateList(R.color.chip_text))
+        typeface = Typeface.create(PANEL_FONT_FAMILY, Typeface.NORMAL)
+        setPadding(
+            resources.getDimensionPixelSize(R.dimen.chip_padding_horizontal),
+            resources.getDimensionPixelSize(R.dimen.chip_padding_vertical),
+            resources.getDimensionPixelSize(R.dimen.chip_padding_horizontal),
+            resources.getDimensionPixelSize(R.dimen.chip_padding_vertical),
+        )
+        setBackgroundResource(R.drawable.chip_background)
+        isFocusable = true
+        isClickable = true
+        isActivated = minutes == customization.rotationMinutes()
+        tag = minutes
+        setOnClickListener { selectInterval(minutes) }
+        intervalChips.add(this)
+    }
+
+    private fun selectInterval(minutes: Int) {
+        customization.setRotationMinutes(minutes)
+        intervalChips.forEach { it.isActivated = it.tag == minutes }
+        actions.onWallpaperChanged()
+    }
+
+    private fun refreshWallpaperHeading() {
+        val options = wallpaperRepository.options()
+        val selectedId = wallpaperRepository.resolveId(customization.wallpaperId())
+        rows.findViewWithTag<TextView>(WALLPAPER_TITLE_TAG)?.text = wallpaperTitle(options, selectedId)
+        thumbnails.forEach { it.isActivated = !customization.rotationEnabled() && it.tag == selectedId }
     }
 
     private fun changeWeather(enabled: Boolean) {
@@ -88,7 +173,8 @@ class SettingsPanel(
     private fun cityValue() = customization.weatherCity().ifEmpty { context.getString(R.string.city_automatic) }
 
     private fun wallpaperTitle(options: List<WallpaperOption>, selectedId: String): String {
-        val label = options.firstOrNull { it.id == selectedId }?.label.orEmpty()
+        val isRotating = customization.rotationEnabled()
+        val label = if (isRotating) context.getString(R.string.rotation_automatic) else options.firstOrNull { it.id == selectedId }?.label.orEmpty()
         return context.getString(R.string.section_wallpaper, label)
     }
 
@@ -111,6 +197,8 @@ class SettingsPanel(
         options.forEach { option -> strip.addView(thumbnail(option, option.id == selectedId)) }
         return HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
+            isHorizontalFadingEdgeEnabled = true
+            setFadingEdgeLength(resources.getDimensionPixelSize(R.dimen.panel_fade_edge))
             overScrollMode = View.OVER_SCROLL_NEVER
             clipToPadding = false
             addView(strip)
@@ -124,7 +212,7 @@ class SettingsPanel(
             resources.getDimensionPixelSize(R.dimen.panel_thumb_height),
         ).apply { setMargins(margin, margin, margin, margin) }
         scaleType = ImageView.ScaleType.CENTER_CROP
-        setImageBitmap(wallpaperRepository.loadThumb(option.id))
+        decodeExecutor.execute { wallpaperRepository.loadThumb(option.id)?.let { bitmap -> post { setImageBitmap(bitmap) } } }
         setBackgroundResource(R.drawable.tile_background_banner)
         foreground = context.getDrawable(R.drawable.thumb_border)
         clipToOutline = true
@@ -139,10 +227,13 @@ class SettingsPanel(
     }
 
     private fun selectWallpaper(option: WallpaperOption) {
+        val wasRotating = customization.rotationEnabled()
         customization.setWallpaperId(option.id)
+        customization.setRotationEnabled(false)
+        actions.onWallpaperChanged()
+        if (wasRotating) return refresh(option.id)
         thumbnails.forEach { it.isActivated = it.tag == option.id }
         rows.findViewWithTag<TextView>(WALLPAPER_TITLE_TAG)?.text = context.getString(R.string.section_wallpaper, option.label)
-        actions.onWallpaperSelected(option.id)
     }
 
     private fun switchRow(iconRes: Int, labelRes: Int, isChecked: Boolean, onChange: (Boolean) -> Unit, tag: String? = null): View {
@@ -184,9 +275,7 @@ class SettingsPanel(
             isClickable = true
             this.tag = tag
             onFocusChangeListener = this@SettingsPanel
-            setOnClickListener {
-                        onClick()
-            }
+            setOnClickListener { onClick() }
         }
         row.addView(rowIcon(iconRes, iconSize))
         row.addView(rowLabel(labelRes))
