@@ -5,13 +5,11 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.ResolveInfo
 import android.media.tv.TvContract
-import android.provider.Settings
 
 private const val TV_SETTINGS_PACKAGE = "com.android.tv.settings"
 private const val PHILIPS_EUM_PACKAGE = "org.droidtv.eum"
 private const val PROJECTIVY_INPUT_MARKER = ".guidedActions.activities.input."
 private const val PORT_KEY_PREFIX = "port:"
-private const val SHORTCUT_KEY_PREFIX = "shortcut:"
 private val HIDDEN_PACKAGES = setOf(TV_SETTINGS_PACKAGE, PHILIPS_EUM_PACKAGE)
 
 class AppRepository(
@@ -34,7 +32,6 @@ class AppRepository(
         return HomeContent(
             homeTiles = ordered(homeCandidates.filterNot { it.key in hiddenKeys }),
             appTiles = ordered(appTiles.filterNot { it.key in hiddenKeys }),
-            shortcutTiles = shortcutTiles(),
             hiddenTiles = (homeCandidates + appTiles).distinctBy { it.key }.filter { it.key in hiddenKeys },
         )
     }
@@ -111,22 +108,4 @@ class AppRepository(
         val deviceName = port.deviceName?.takeIf { port.isConnected && it.isNotBlank() } ?: return portLabel
         return context.getString(R.string.port_device_label, port.number, deviceName)
     }
-
-    private fun shortcutTiles() = listOf(
-        shortcutTile(R.string.shortcut_personalization, null, R.drawable.ic_card_personalization, PERSONALIZATION_KEY),
-        shortcutTile(R.string.shortcut_network, Intent(Settings.ACTION_WIFI_SETTINGS), R.drawable.ic_card_network),
-        shortcutTile(R.string.shortcut_picture, Intent(Settings.ACTION_DISPLAY_SETTINGS), R.drawable.ic_card_picture),
-        shortcutTile(R.string.shortcut_startup, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), R.drawable.ic_card_startup),
-        shortcutTile(R.string.shortcut_hidden, null, R.drawable.ic_card_hidden, HIDDEN_ITEMS_KEY),
-        shortcutTile(R.string.shortcut_all_settings, Intent(Settings.ACTION_SETTINGS), R.drawable.ic_card_settings),
-    )
-
-    private fun shortcutTile(labelRes: Int, intent: Intent?, iconRes: Int, key: String? = null) = Tile(
-        key = key ?: SHORTCUT_KEY_PREFIX + labelRes,
-        kind = TileKind.SHORTCUT,
-        label = context.getString(labelRes),
-        launchIntent = intent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        tileImage = requireNotNull(context.getDrawable(iconRes)),
-        hasBanner = false,
-    )
 }

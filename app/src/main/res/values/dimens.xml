@@ -15,12 +15,6 @@
     <dimen name="row_padding_vertical">24dp</dimen>
     <dimen name="grid_padding_horizontal">36dp</dimen>
     <dimen name="grid_padding_top">104dp</dimen>
-    <dimen name="setting_card_size">124dp</dimen>
-    <dimen name="setting_card_margin">8dp</dimen>
-    <dimen name="setting_card_corner">30dp</dimen>
-    <dimen name="setting_icon_padding">30dp</dimen>
-    <dimen name="setting_label_text_size">14sp</dimen>
-    <dimen name="settings_padding_horizontal">24dp</dimen>
     <dimen name="tab_bar_margin_top">24dp</dimen>
     <dimen name="tab_bar_padding">4dp</dimen>
     <dimen name="tab_horizontal_padding">22dp</dimen>
@@ -51,9 +45,11 @@
     <dimen name="menu_icon_padding">14dp</dimen>
     <dimen name="menu_title_text_size">13sp</dimen>
     <dimen name="menu_title_padding_bottom">6dp</dimen>
-    <dimen name="panel_width">560dp</dimen>
-    <dimen name="panel_scroll_height">340dp</dimen>
-    <dimen name="panel_title_text_size">20sp</dimen>
+    <dimen name="settings_card_width">660dp</dimen>
+    <dimen name="settings_card_margin_top">96dp</dimen>
+    <dimen name="settings_card_margin_bottom">36dp</dimen>
+    <dimen name="home_weather_margin_top">10dp</dimen>
+    <dimen name="home_weather_icon_size">26dp</dimen>
     <dimen name="panel_row_height">46dp</dimen>
     <dimen name="panel_section_top">14dp</dimen>
     <dimen name="panel_thumb_width">132dp</dimen>
@@ -63,7 +59,8 @@
     <dimen name="switch_track_height">32dp</dimen>
     <dimen name="switch_thumb_size">32dp</dimen>
     <dimen name="notice_offset">24dp</dimen>
-    <dimen name="notice_top_margin">96dp</dimen>
+    <dimen name="notice_top_margin">32dp</dimen>
+    <dimen name="notice_side_margin">48dp</dimen>
     <dimen name="notice_corner">28dp</dimen>
     <dimen name="notice_padding_horizontal">14dp</dimen>
     <dimen name="notice_padding_vertical">12dp</dimen>

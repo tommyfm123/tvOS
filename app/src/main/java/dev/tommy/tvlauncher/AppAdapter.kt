@@ -10,13 +10,10 @@ import androidx.recyclerview.widget.RecyclerView
 private const val FOCUSED_SCALE = 1.1f
 private const val IDLE_SCALE = 1f
 private const val FOCUSED_ALPHA = 1f
-private const val IDLE_LABEL_ALPHA = 0.75f
 private const val HIDDEN_ALPHA = 0f
 private const val FOCUS_ANIMATION_MS = 180L
 
 class AppAdapter(
-    private val itemLayout: Int,
-    private val alwaysShowLabel: Boolean,
     private val onTileClick: (Tile) -> Unit,
     private val onTileLongClick: (Tile) -> Unit,
 ) : RecyclerView.Adapter<AppAdapter.TileViewHolder>() {
@@ -32,8 +29,8 @@ class AppAdapter(
     fun indexOfKey(key: String) = tiles.indexOfFirst { it.key == key }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TileViewHolder {
-        val view = LayoutInflater.from(parent.context).inflate(itemLayout, parent, false)
-        return TileViewHolder(view, alwaysShowLabel, onTileClick, onTileLongClick)
+        val view = LayoutInflater.from(parent.context).inflate(R.layout.item_app, parent, false)
+        return TileViewHolder(view, onTileClick, onTileLongClick)
     }
 
     override fun onBindViewHolder(holder: TileViewHolder, position: Int) = holder.bind(tiles[position])
@@ -42,7 +39,6 @@ class AppAdapter(
 
     class TileViewHolder(
         itemView: View,
-        private val alwaysShowLabel: Boolean,
         private val onTileClick: (Tile) -> Unit,
         private val onTileLongClick: (Tile) -> Unit,
     ) : RecyclerView.ViewHolder(itemView),
@@ -51,10 +47,7 @@ class AppAdapter(
         View.OnLongClickListener {
         private val tileImage: ImageView = itemView.findViewById(R.id.tile_image)
         private val tileLabel: TextView = itemView.findViewById(R.id.tile_label)
-        private val iconPadding = itemView.resources.getDimensionPixelSize(
-            if (alwaysShowLabel) R.dimen.setting_icon_padding else R.dimen.tile_icon_padding,
-        )
-        private val idleLabelAlpha = if (alwaysShowLabel) IDLE_LABEL_ALPHA else HIDDEN_ALPHA
+        private val iconPadding = itemView.resources.getDimensionPixelSize(R.dimen.tile_icon_padding)
         private var tile: Tile? = null
 
         init {
@@ -72,7 +65,7 @@ class AppAdapter(
             tileImage.scaleType = if (boundTile.hasBanner) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
             tileImage.setImageDrawable(boundTile.tileImage.constantState?.newDrawable() ?: boundTile.tileImage)
             tileLabel.text = boundTile.label
-            tileLabel.alpha = idleLabelAlpha
+            tileLabel.alpha = HIDDEN_ALPHA
             itemView.scaleX = IDLE_SCALE
             itemView.scaleY = IDLE_SCALE
             itemView.isSelected = false
@@ -82,16 +75,14 @@ class AppAdapter(
         }
 
         private fun backgroundFor(boundTile: Tile) = when {
-            alwaysShowLabel -> R.drawable.setting_card_background
             boundTile.hasBanner -> R.drawable.tile_background_banner
             else -> R.drawable.tile_background
         }
 
         override fun onFocusChange(view: View, hasFocus: Boolean) {
             view.isSelected = hasFocus
-            if (hasFocus) UiSounds.play(UiSound.FOCUS)
             val scale = if (hasFocus) FOCUSED_SCALE else IDLE_SCALE
-            val labelAlpha = if (hasFocus) FOCUSED_ALPHA else idleLabelAlpha
+            val labelAlpha = if (hasFocus) FOCUSED_ALPHA else HIDDEN_ALPHA
             val labelOffset = tileLabel.top + tileLabel.height / 2f - view.height / 2f
             val labelShift = if (hasFocus) -(FOCUSED_SCALE - IDLE_SCALE) * labelOffset else 0f
             val labelScale = IDLE_SCALE / scale
@@ -102,7 +93,6 @@ class AppAdapter(
         }
 
         override fun onClick(view: View) {
-            UiSounds.play(UiSound.SELECT)
             tile?.let(onTileClick)
         }
 

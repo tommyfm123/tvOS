@@ -112,8 +112,7 @@ class ScreensaverView(context: Context) : FrameLayout(context) {
         weatherRow.visibility = if (weather == null) GONE else VISIBLE
         weather ?: return
         weatherIcon.setImageResource(WeatherPresentation.icon(weather.code, weather.isDay))
-        val summary = context.getString(R.string.weather_summary, weather.temperature, context.getString(WeatherPresentation.description(weather.code)))
-        weatherText.text = if (weather.city.isEmpty()) summary else "$summary · ${weather.city}"
+        weatherText.text = WeatherPresentation.summary(context, weather)
     }
 
     private fun moveInfo() {

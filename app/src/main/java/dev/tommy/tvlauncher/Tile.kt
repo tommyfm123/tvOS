@@ -4,9 +4,8 @@ import android.content.Intent
 import android.graphics.drawable.Drawable
 
 const val HIDDEN_ITEMS_KEY = "internal:hidden-items"
-const val PERSONALIZATION_KEY = "internal:personalization"
 
-enum class TileKind { APP, PORT, SHORTCUT }
+enum class TileKind { APP, PORT }
 
 data class Tile(
     val key: String,
@@ -22,6 +21,5 @@ data class Tile(
 data class HomeContent(
     val homeTiles: List<Tile>,
     val appTiles: List<Tile>,
-    val shortcutTiles: List<Tile>,
     val hiddenTiles: List<Tile>,
 )

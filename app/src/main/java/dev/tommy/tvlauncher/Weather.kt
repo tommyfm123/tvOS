@@ -1,8 +1,15 @@
 package dev.tommy.tvlauncher
 
+import android.content.Context
+
 data class Weather(val temperature: Int, val code: Int, val isDay: Boolean, val city: String)
 
 object WeatherPresentation {
+    fun summary(context: Context, weather: Weather): String {
+        val summary = context.getString(R.string.weather_summary, weather.temperature, context.getString(description(weather.code)))
+        return if (weather.city.isEmpty()) summary else "$summary · ${weather.city}"
+    }
+
     fun description(code: Int) = when (code) {
         0 -> R.string.weather_clear
         1, 2 -> R.string.weather_partly

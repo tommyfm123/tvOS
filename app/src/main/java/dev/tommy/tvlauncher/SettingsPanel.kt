@@ -1,6 +1,8 @@
 package dev.tommy.tvlauncher
 
+import android.content.Intent
 import android.graphics.Typeface
+import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -8,74 +10,37 @@ import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 
-private const val PANEL_ANIMATION_MS = 260L
-private const val PANEL_ENTER_SCALE = 0.94f
 private const val THUMB_FOCUS_SCALE = 1.06f
 private const val THUMB_FOCUS_MS = 160L
-private const val VISIBLE_ALPHA = 1f
-private const val HIDDEN_ALPHA = 0f
 private const val FULL_SCALE = 1f
 private const val PANEL_FONT_FAMILY = "sans-serif-medium"
 private const val WALLPAPER_TITLE_TAG = "wallpaper-title"
 const val CITY_ROW_TAG = "city-row"
-private const val SOUNDS_ROW_TAG = "sounds-row"
 
-interface PersonalizationActions {
+interface SettingsActions {
     fun onWallpaperSelected(id: String)
     fun onEditCity()
-    fun onPreviewScreensaver()
-    fun onOpenScreensaverSettings()
+    fun onWeatherChanged()
+    fun onStartIntent(intent: Intent)
     fun onPreviewConsoleNotice()
+    fun onShowHiddenItems()
 }
 
-class PersonalizationPanel(
-    private val overlay: View,
-    private val card: GlassFrameLayout,
+class SettingsPanel(
     private val rows: LinearLayout,
-    private val scroll: ScrollView,
-    private val blockedContent: ViewGroup,
     private val customization: Customization,
     private val wallpaperRepository: WallpaperRepository,
-    private val actions: PersonalizationActions,
+    private val actions: SettingsActions,
 ) : View.OnFocusChangeListener {
-    var isShowing = false
-        private set
-
-    private val context = overlay.context
-    private val resources = overlay.resources
-    private var returnFocus: View? = null
+    private val context = rows.context
+    private val resources = rows.resources
     private val thumbnails = mutableListOf<ImageView>()
 
     init {
-        card.cornerRadius = resources.getDimension(R.dimen.menu_corner)
-    }
-
-    fun show() {
-        returnFocus = overlay.rootView.findFocus()
-        isShowing = true
         build()
-        blockedContent.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        overlay.alpha = HIDDEN_ALPHA
-        card.scaleX = PANEL_ENTER_SCALE
-        card.scaleY = PANEL_ENTER_SCALE
-        overlay.visibility = View.VISIBLE
-        overlay.animate().alpha(VISIBLE_ALPHA).setDuration(PANEL_ANIMATION_MS).setInterpolator(appleEaseOut).start()
-        card.animate().scaleX(FULL_SCALE).scaleY(FULL_SCALE).setDuration(PANEL_ANIMATION_MS).setInterpolator(appleEaseOut).start()
-        focusSelectedWallpaper()
-        UiSounds.play(UiSound.OPEN)
-    }
-
-    fun hide() {
-        isShowing = false
-        blockedContent.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-        overlay.animate().alpha(HIDDEN_ALPHA).setDuration(PANEL_ANIMATION_MS).setInterpolator(appleEaseOut)
-            .withEndAction { overlay.visibility = View.GONE }.start()
-        returnFocus?.takeIf { it.isAttachedToWindow }?.requestFocus()
-        UiSounds.play(UiSound.BACK)
     }
 
     fun refresh(focusTag: String) {
@@ -84,7 +49,6 @@ class PersonalizationPanel(
     }
 
     override fun onFocusChange(view: View, hasFocus: Boolean) {
-        if (hasFocus) UiSounds.play(UiSound.FOCUS)
         if (view !is ImageView) return
         val scale = if (hasFocus) THUMB_FOCUS_SCALE else FULL_SCALE
         view.animate().scaleX(scale).scaleY(scale).setDuration(THUMB_FOCUS_MS).setInterpolator(appleEaseOut).start()
@@ -98,32 +62,34 @@ class PersonalizationPanel(
         rows.addView(sectionTitle(wallpaperTitle(options, selectedId), WALLPAPER_TITLE_TAG))
         rows.addView(wallpaperStrip(options, selectedId))
         rows.addView(sectionTitle(context.getString(R.string.section_general)))
-        rows.addView(switchRow(R.drawable.ic_row_sound, R.string.row_sounds, customization.soundsEnabled(), ::changeSounds, SOUNDS_ROW_TAG))
         rows.addView(switchRow(R.drawable.ic_row_console, R.string.row_console_notices, customization.consoleNoticesEnabled(), customization::setConsoleNoticesEnabled))
         rows.addView(actionRow(R.drawable.ic_row_play, R.string.row_preview_notice, null, actions::onPreviewConsoleNotice))
-        rows.addView(sectionTitle(context.getString(R.string.section_screensaver)))
-        rows.addView(switchRow(R.drawable.ic_weather_partly_day, R.string.row_weather, customization.weatherEnabled(), customization::setWeatherEnabled))
+        rows.addView(switchRow(R.drawable.ic_weather_partly_day, R.string.row_weather, customization.weatherEnabled(), ::changeWeather))
         rows.addView(actionRow(R.drawable.ic_row_pin, R.string.row_city, cityValue(), actions::onEditCity, CITY_ROW_TAG))
-        rows.addView(actionRow(R.drawable.ic_row_play, R.string.row_preview_saver, null, actions::onPreviewScreensaver))
-        rows.addView(actionRow(R.drawable.ic_settings, R.string.row_choose_saver, null, actions::onOpenScreensaverSettings))
-        scroll.scrollTo(0, 0)
+        rows.addView(sectionTitle(context.getString(R.string.section_screensaver)))
+        rows.addView(intentRow(R.drawable.ic_row_play, R.string.row_preview_saver, Intent(context, ScreensaverPreviewActivity::class.java)))
+        rows.addView(intentRow(R.drawable.ic_settings, R.string.row_choose_saver, Intent(Settings.ACTION_DREAM_SETTINGS)))
+        rows.addView(sectionTitle(context.getString(R.string.section_system)))
+        rows.addView(intentRow(R.drawable.ic_card_network, R.string.shortcut_network, Intent(Settings.ACTION_WIFI_SETTINGS)))
+        rows.addView(intentRow(R.drawable.ic_card_picture, R.string.shortcut_picture, Intent(Settings.ACTION_DISPLAY_SETTINGS)))
+        rows.addView(intentRow(R.drawable.ic_card_startup, R.string.shortcut_startup, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+        rows.addView(actionRow(R.drawable.ic_card_hidden, R.string.shortcut_hidden, null, actions::onShowHiddenItems))
+        rows.addView(intentRow(R.drawable.ic_card_settings, R.string.shortcut_all_settings, Intent(Settings.ACTION_SETTINGS)))
     }
 
-    private fun changeSounds(enabled: Boolean) {
-        customization.setSoundsEnabled(enabled)
-        UiSounds.isEnabled = enabled
+    private fun changeWeather(enabled: Boolean) {
+        customization.setWeatherEnabled(enabled)
+        actions.onWeatherChanged()
     }
+
+    private fun intentRow(iconRes: Int, labelRes: Int, intent: Intent) =
+        actionRow(iconRes, labelRes, null, onClick = { actions.onStartIntent(intent) })
 
     private fun cityValue() = customization.weatherCity().ifEmpty { context.getString(R.string.city_automatic) }
 
     private fun wallpaperTitle(options: List<WallpaperOption>, selectedId: String): String {
         val label = options.firstOrNull { it.id == selectedId }?.label.orEmpty()
         return context.getString(R.string.section_wallpaper, label)
-    }
-
-    private fun focusSelectedWallpaper() {
-        val target = thumbnails.firstOrNull { it.isActivated } ?: thumbnails.firstOrNull()
-        target?.requestFocus()
     }
 
     private fun sectionTitle(text: String, tag: String? = null) = TextView(context).apply {
@@ -167,13 +133,12 @@ class PersonalizationPanel(
         isClickable = true
         contentDescription = option.label
         tag = option.id
-        onFocusChangeListener = this@PersonalizationPanel
+        onFocusChangeListener = this@SettingsPanel
         setOnClickListener { selectWallpaper(option) }
         thumbnails.add(this)
     }
 
     private fun selectWallpaper(option: WallpaperOption) {
-        UiSounds.play(UiSound.SELECT)
         customization.setWallpaperId(option.id)
         thumbnails.forEach { it.isActivated = it.tag == option.id }
         rows.findViewWithTag<TextView>(WALLPAPER_TITLE_TAG)?.text = context.getString(R.string.section_wallpaper, option.label)
@@ -218,10 +183,9 @@ class PersonalizationPanel(
             isFocusable = true
             isClickable = true
             this.tag = tag
-            onFocusChangeListener = this@PersonalizationPanel
+            onFocusChangeListener = this@SettingsPanel
             setOnClickListener {
-                UiSounds.play(UiSound.SELECT)
-                onClick()
+                        onClick()
             }
         }
         row.addView(rowIcon(iconRes, iconSize))

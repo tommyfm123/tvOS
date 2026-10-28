@@ -5,9 +5,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.tv.TvContract
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 
 private const val GOOGLE_TV_LAUNCHER_PACKAGE = "com.google.android.apps.tv.launcherx"
@@ -16,6 +18,7 @@ private const val REDIRECT_COOLDOWN_MS = 1500L
 private const val WAKE_LAUNCH_DELAY_MS = 700L
 private const val PREVIEW_PORT_NUMBER = 2
 private const val PREVIEW_DEVICE_NAME = "PlayStation 5"
+private val CONFIRM_KEY_CODES = setOf(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER)
 
 class HomeRedirectService : AccessibilityService() {
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -25,6 +28,7 @@ class HomeRedirectService : AccessibilityService() {
     private var artRepository: ArtRepository? = null
     private var consoleNotice: ConsoleNotice? = null
     private var consoleWatcher: ConsoleWatcher? = null
+    private var noticePort: PortInfo? = null
     private var lastRedirectAt = 0L
     private var isReceiverRegistered = false
 
@@ -54,6 +58,13 @@ class HomeRedirectService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        val isConfirmKey = event.keyCode in CONFIRM_KEY_CODES
+        if (!isConfirmKey || consoleNotice?.isVisible != true) return false
+        if (event.action == KeyEvent.ACTION_DOWN) openAnnouncedPort()
+        return true
+    }
+
     fun previewConsoleNotice() {
         val port = PortInfo("", PREVIEW_PORT_NUMBER, PREVIEW_DEVICE_NAME, true)
         showNotice(port)
@@ -63,12 +74,21 @@ class HomeRedirectService : AccessibilityService() {
         if (customization?.consoleNoticesEnabled() == true) showNotice(port)
     }
 
+    private fun openAnnouncedPort() {
+        val port = noticePort
+        consoleNotice?.hide()
+        if (port == null || port.inputId.isEmpty()) return
+        val passthroughUri = TvContract.buildChannelUriForPassthroughInput(port.inputId)
+        startActivity(Intent(Intent.ACTION_VIEW, passthroughUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     private fun showNotice(port: PortInfo) {
+        noticePort = port
         val portLabel = getString(R.string.port_label, port.number)
-        val title = port.deviceName?.let { getString(R.string.console_connected, it) } ?: getString(R.string.port_connected, portLabel)
+        val title = port.deviceName?.let { getString(R.string.console_title, it, portLabel) } ?: getString(R.string.port_connected, portLabel)
         val repository = artRepository ?: return
         val art = repository.detectArtId(port.deviceName)?.let(repository::load) ?: PortArtFactory.create(this, portLabel)
-        consoleNotice?.show(title, portLabel, art)
+        consoleNotice?.show(title, getString(R.string.notice_hint), art)
     }
 
     private fun scheduleLaunchAfterWake() {

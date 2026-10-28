@@ -45,7 +45,8 @@ Escrito en **Kotlin** con **Views nativas en XML**, sin Compose ni librerías pe
 **Contenido**
 - **Inicio:** apps pensadas para TV más las entradas HDMI.
 - **Apps:** grilla con todas las apps instaladas, incluidas las que no son de TV.
-- **Ajustes:** cards de vidrio con grano e iconos propios: Personalización, Red, Imagen, Inicio al encender, Elementos ocultos y Todos los ajustes.
+- **Ajustes:** una sola lista de vidrio con scroll, al estilo de los ajustes del Apple TV: fondos, interruptores, pantalla en reposo y accesos al sistema (Red, Imagen, Inicio al encender, Elementos ocultos y Todos los ajustes).
+- **Clima en Inicio:** temperatura, estado y ciudad debajo de la fecha.
 - **Entradas HDMI:** tiles propios que cambian de entrada con el framework de TV de Android, sin depender de otra app. Si la tele reporta el nombre del dispositivo conectado, aparece junto al puerto y se asigna solo el logo de PlayStation o Xbox.
 
 **Personalización (mantené OK sobre cualquier tile)**
@@ -54,10 +55,9 @@ Escrito en **Kotlin** con **Views nativas en XML**, sin Compose ni librerías pe
 - Imágenes incluidas para PlayStation, Xbox, HBO Max, Spotify y Netflix. HBO Max, Spotify y Netflix se aplican automáticamente a su app.
 - Imágenes propias: cualquier PNG, JPG o WebP que copies a la carpeta de arte aparece en **Cambiar imagen** (ver [Imágenes propias](#imágenes-propias)).
 
-**Personalización (Ajustes → Personalización)**
+**Personalización (dentro de Ajustes)**
 - **Fondos:** 12 fondos con versión desenfocada para el vidrio y oscurecido automático en los claros para que el texto se lea siempre. También podés sumar los tuyos (ver [Fondos propios](#fondos-propios)).
-- **Sonidos de navegación:** clics suaves al mover el foco, abrir y volver. Se pueden desactivar.
-- **Avisos de consola:** una pastilla de vidrio con el logo aparece sobre cualquier app cuando conectás algo por HDMI, con su nombre si la tele lo reporta. Requiere el servicio de [Inicio al encender](#abrirlo-con-home-y-al-encender-la-tele).
+- **Avisos de consola:** una pastilla de vidrio arriba a la derecha, con el logo, aparece sobre cualquier app cuando conectás algo por HDMI, con su nombre si la tele lo reporta. Mientras se ve, **OK** en el control abre esa entrada. Requiere el servicio de [Inicio al encender](#abrirlo-con-home-y-al-encender-la-tele).
 - **Pantalla en reposo:** wallpaper con movimiento lento, reloj, fecha y clima. El bloque de información cambia de esquina cada 90 s. Se puede probar desde el mismo panel.
 
 ## Stack
@@ -141,7 +141,7 @@ adb shell pm enable com.google.android.apps.tv.launcherx
 
 ## Pantalla en reposo
 
-La app registra su propia pantalla en reposo. Para usarla como salvapantallas del sistema, abrí **Ajustes → Personalización → Elegir en el sistema** y elegí **tvOS**, o por adb:
+La app registra su propia pantalla en reposo. Para usarla como salvapantallas del sistema, abrí **Ajustes → Pantalla en reposo → Elegir en el sistema** y elegí **tvOS**, o por adb:
 
 ```bash
 adb shell settings put secure screensaver_components dev.tommy.tvlauncher/dev.tommy.tvlauncher.ScreensaverService
@@ -157,12 +157,12 @@ adb shell settings put secure screensaver_components com.google.android.apps.tv.
 ### Privacidad del clima
 
 - Si no elegís ciudad, la ubicación aproximada (ciudad) se obtiene a partir de tu IP con [ipwho.is](https://ipwho.is). Si escribís una ciudad en **Ciudad del clima**, no se consulta tu IP.
-- El clima se pide a [Open-Meteo](https://open-meteo.com), que no requiere clave ni cuenta. Se consulta cada 30 minutos como máximo, solo mientras se ve la pantalla en reposo.
+- El clima se pide a [Open-Meteo](https://open-meteo.com), que no requiere clave ni cuenta. Se consulta cada 30 minutos como máximo, mientras se ve la pantalla en reposo o el Inicio.
 - Podés apagarlo con **Mostrar clima**: en ese caso no se hace ninguna consulta.
 
 ## Fondos propios
 
-Copiá imágenes (PNG, JPG o WebP, idealmente 16:9 de 1920×1080) a la carpeta de fondos y aparecen en **Personalización → Fondo**. La versión desenfocada se genera sola.
+Copiá imágenes (PNG, JPG o WebP, idealmente 16:9 de 1920×1080) a la carpeta de fondos y aparecen en **Ajustes → Fondo**. La versión desenfocada se genera sola.
 
 ```bash
 adb push mi-fondo.jpg /sdcard/Android/data/dev.tommy.tvlauncher/files/wallpapers/
@@ -185,16 +185,16 @@ Después mantené OK sobre un tile, elegí **Cambiar imagen** y seleccioná el a
 ```
 app/src/main/java/dev/tommy/tvlauncher/
 ├── MainActivity.kt          Secciones, foco, animación de apertura, fondos y menú
-├── PersonalizationPanel.kt  Panel de fondos, sonidos, avisos y pantalla en reposo
+├── SettingsPanel.kt         Lista de Ajustes: fondos, interruptores y accesos
+├── HomeWeather.kt           Clima en el Inicio
 ├── WallpaperRepository.kt   Fondos incluidos y de la carpeta del usuario
-├── UiSounds.kt              Sonidos de navegación
 ├── ScreensaverService.kt    Pantalla en reposo del sistema
 ├── ScreensaverView.kt       Contenido de la pantalla en reposo (fondo, reloj, clima)
 ├── WeatherRepository.kt     Clima con Open-Meteo y caché
 ├── ConsoleWatcher.kt        Detecta dispositivos nuevos en los puertos HDMI
 ├── ConsoleNotice.kt         Pastilla de aviso sobre cualquier app
 ├── AppRepository.kt         Apps, entradas HDMI, orden, nombres y arte
-├── AppAdapter.kt            Tiles y tarjetas de Ajustes
+├── AppAdapter.kt            Tiles de Inicio y Apps
 ├── GlassFrameLayout.kt      Material de vidrio: fondo desenfocado, tinte y borde
 ├── GlassTabBar.kt           Pill de secciones con selector deslizante
 ├── GlassBackdrop.kt         Mapeo del fondo desenfocado a cada superficie
@@ -213,7 +213,6 @@ app/src/main/java/dev/tommy/tvlauncher/
 - El selector del pill se anima moviendo sus límites directamente, sin pedir un nuevo layout en cada cuadro.
 - Las tres secciones permanecen medidas aunque estén ocultas, para que cambiar de una a otra no dispare un layout pesado.
 - La única dependencia es `androidx.recyclerview`. Los fondos se leen de `assets` bajo demanda: solo el elegido ocupa memoria.
-- Los sonidos son WAV cortos generados y cargados una vez en un `SoundPool`.
 
 ## Hoja de ruta
 

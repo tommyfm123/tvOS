@@ -23,6 +23,8 @@ class ConsoleNotice(private val service: AccessibilityService) {
     private val hideTask = Runnable(::hide)
     private var noticeView: View? = null
 
+    val isVisible get() = noticeView != null
+
     fun show(title: String, subtitle: String, art: Drawable) {
         remove()
         val view = LayoutInflater.from(service).inflate(R.layout.view_console_notice, null)
@@ -43,7 +45,7 @@ class ConsoleNotice(private val service: AccessibilityService) {
         remove()
     }
 
-    private fun hide() {
+    fun hide() {
         val view = noticeView ?: return
         val offset = service.resources.getDimension(R.dimen.notice_offset)
         view.animate().alpha(HIDDEN_ALPHA).translationY(-offset).setDuration(NOTICE_ANIMATION_MS).setInterpolator(appleEaseOut)
@@ -63,7 +65,8 @@ class ConsoleNotice(private val service: AccessibilityService) {
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
         PixelFormat.TRANSLUCENT,
     ).apply {
-        gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        gravity = Gravity.TOP or Gravity.END
+        x = service.resources.getDimensionPixelSize(R.dimen.notice_side_margin)
         y = service.resources.getDimensionPixelSize(R.dimen.notice_top_margin)
     }
 }

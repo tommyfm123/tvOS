@@ -39,4 +39,5 @@
             android:textColor="@color/text_secondary"
             android:textSize="@dimen/menu_title_text_size" />
     </LinearLayout>
+
 </LinearLayout>

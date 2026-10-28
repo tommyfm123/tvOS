@@ -8,7 +8,6 @@ private const val ORDER_PREFERENCE = "order"
 private const val ART_PREFERENCE_PREFIX = "art:"
 private const val LABEL_PREFERENCE_PREFIX = "label:"
 private const val WALLPAPER_PREFERENCE = "wallpaper"
-private const val SOUNDS_PREFERENCE = "sounds_enabled"
 private const val CONSOLE_NOTICES_PREFERENCE = "console_notices_enabled"
 private const val WEATHER_PREFERENCE = "weather_enabled"
 private const val WEATHER_CITY_PREFERENCE = "weather_city"
@@ -44,9 +43,7 @@ class Customization(context: Context) {
 
     fun setWallpaperId(id: String) = setOrRemove(WALLPAPER_PREFERENCE, id)
 
-    fun soundsEnabled() = preferences.getBoolean(SOUNDS_PREFERENCE, true)
 
-    fun setSoundsEnabled(enabled: Boolean) = preferences.edit().putBoolean(SOUNDS_PREFERENCE, enabled).apply()
 
     fun consoleNoticesEnabled() = preferences.getBoolean(CONSOLE_NOTICES_PREFERENCE, true)
 

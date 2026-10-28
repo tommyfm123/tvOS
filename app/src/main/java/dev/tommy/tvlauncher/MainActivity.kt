@@ -36,11 +36,10 @@ private const val MOVE_FORWARD = 1
 
 private class FocusTarget(val key: String, val row: RecyclerView, val fallbackPosition: Int)
 
-class MainActivity : Activity(), PersonalizationActions {
+class MainActivity : Activity(), SettingsActions {
     private val loaderExecutor = Executors.newSingleThreadExecutor()
-    private val homeAdapter = createAdapter(R.layout.item_app, alwaysShowLabel = false)
-    private val appsAdapter = createAdapter(R.layout.item_app, alwaysShowLabel = false)
-    private val shortcutsAdapter = createAdapter(R.layout.item_setting, alwaysShowLabel = true)
+    private val homeAdapter = createAdapter()
+    private val appsAdapter = createAdapter()
     private val packageChangeReceiver = PackageChangeReceiver(::loadContent)
     private lateinit var customization: Customization
     private lateinit var artRepository: ArtRepository
@@ -52,9 +51,10 @@ class MainActivity : Activity(), PersonalizationActions {
     private lateinit var homeShelf: View
     private lateinit var tabBar: GlassTabBar
     private lateinit var menuCard: GlassFrameLayout
-    private lateinit var panelCard: GlassFrameLayout
+    private lateinit var settingsCard: GlassFrameLayout
     private lateinit var tileMenu: TileMenu
-    private lateinit var panel: PersonalizationPanel
+    private lateinit var settingsPanel: SettingsPanel
+    private lateinit var homeWeather: HomeWeather
     private lateinit var homeRow: RecyclerView
     private lateinit var sections: List<View>
     private var selectedSection = HOME_SECTION_INDEX
@@ -70,18 +70,22 @@ class MainActivity : Activity(), PersonalizationActions {
         artRepository = ArtRepository(this)
         wallpaperRepository = WallpaperRepository(this)
         appRepository = AppRepository(this, customization, artRepository)
-        UiSounds.isEnabled = customization.soundsEnabled()
-        UiSounds.load(this)
         bindViews()
         bindSections()
         bindTabBar()
         bindMenu()
-        bindPanel()
+        bindSettings()
+        bindHomeWeather()
         prepareEntrance()
         playEntrance()
         registerReceiver(packageChangeReceiver, PackageChangeReceiver.intentFilter())
         applyWallpaper(customization.wallpaperId())
         loadContent()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::homeWeather.isInitialized) homeWeather.refresh()
     }
 
     override fun onDestroy() {
@@ -93,7 +97,6 @@ class MainActivity : Activity(), PersonalizationActions {
     @Deprecated("Home screen has nothing to go back to")
     override fun onBackPressed() {
         if (tileMenu.isShowing) return dismissMenu()
-        if (panel.isShowing) return panel.hide()
         if (!tabBar.hasFocus()) tabBar.focusSelectedTab()
     }
 
@@ -102,30 +105,27 @@ class MainActivity : Activity(), PersonalizationActions {
     override fun onEditCity() {
         tileMenu.promptText(getString(R.string.city_title), customization.weatherCity()) { city ->
             customization.setWeatherCity(city)
-            panel.refresh(CITY_ROW_TAG)
+            settingsPanel.refresh(CITY_ROW_TAG)
+            homeWeather.refresh()
         }
     }
 
-    override fun onPreviewScreensaver() {
-        startSafely(Intent(this, ScreensaverPreviewActivity::class.java))
-    }
+    override fun onWeatherChanged() = homeWeather.refresh()
 
-    override fun onOpenScreensaverSettings() {
-        startSafely(Intent(Settings.ACTION_DREAM_SETTINGS))
-    }
+    override fun onStartIntent(intent: Intent) = startSafely(intent)
 
     override fun onPreviewConsoleNotice() {
         val service = HomeRedirectService.instance
         if (service == null) Toast.makeText(this, R.string.notice_needs_service, Toast.LENGTH_LONG).show() else service.previewConsoleNotice()
     }
 
+    override fun onShowHiddenItems() = showHiddenItems()
+
     private fun dismissMenu() {
-        UiSounds.play(UiSound.BACK)
         tileMenu.dismiss()
     }
 
-    private fun createAdapter(layoutRes: Int, alwaysShowLabel: Boolean) =
-        AppAdapter(layoutRes, alwaysShowLabel, ::launchTile, ::openTileMenu)
+    private fun createAdapter() = AppAdapter(::launchTile, ::openTileMenu)
 
     private fun applyWallpaper(id: String) {
         loaderExecutor.execute {
@@ -143,7 +143,7 @@ class MainActivity : Activity(), PersonalizationActions {
         blurredWallpaper.setImageBitmap(blur)
         tabBar.setBackdrop(blur)
         menuCard.setBackdrop(blur)
-        panelCard.setBackdrop(blur)
+        settingsCard.setBackdrop(blur)
         wallpaperDim.alpha = wallpaperDimAlpha(luminance)
         if (!isWallpaperEntrancePending) return
         isWallpaperEntrancePending = false
@@ -185,14 +185,13 @@ class MainActivity : Activity(), PersonalizationActions {
         wallpaperDim = findViewById(R.id.wallpaper_dim)
         homeShelf = findViewById(R.id.home_shelf)
         menuCard = findViewById(R.id.menu_card)
-        panelCard = findViewById(R.id.panel_card)
+        settingsCard = findViewById(R.id.settings_card)
     }
 
     private fun bindSections() {
         homeRow = configureRow(R.id.home_row, homeAdapter, LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false))
         val appsGrid = configureRow(R.id.apps_grid, appsAdapter, GridLayoutManager(this, APPS_GRID_COLUMNS))
-        val settingsRow = configureRow(R.id.settings_row, shortcutsAdapter, LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false))
-        sections = listOf<View>(findViewById(R.id.section_home), findViewById(R.id.section_apps), settingsRow)
+        sections = listOf<View>(findViewById(R.id.section_home), findViewById(R.id.section_apps), findViewById(R.id.section_settings))
     }
 
     private fun configureRow(rowId: Int, adapter: AppAdapter, layoutManager: RecyclerView.LayoutManager): RecyclerView {
@@ -228,16 +227,19 @@ class MainActivity : Activity(), PersonalizationActions {
         )
     }
 
-    private fun bindPanel() {
-        panel = PersonalizationPanel(
-            findViewById(R.id.panel_overlay),
-            panelCard,
-            findViewById(R.id.panel_rows),
-            findViewById(R.id.panel_scroll),
-            findViewById(R.id.main_layers),
+    private fun bindSettings() {
+        settingsCard.cornerRadius = resources.getDimension(R.dimen.menu_corner)
+        settingsPanel = SettingsPanel(findViewById(R.id.settings_rows), customization, wallpaperRepository, this)
+    }
+
+    private fun bindHomeWeather() {
+        homeWeather = HomeWeather(
+            findViewById(R.id.home_weather),
+            findViewById(R.id.home_weather_icon),
+            findViewById(R.id.home_weather_text),
             customization,
-            wallpaperRepository,
-            this,
+            WeatherRepository(this, customization),
+            loaderExecutor,
         )
     }
 
@@ -281,7 +283,6 @@ class MainActivity : Activity(), PersonalizationActions {
         pendingFocus = null
         homeAdapter.submit(content.homeTiles)
         appsAdapter.submit(content.appTiles)
-        shortcutsAdapter.submit(content.shortcutTiles)
         if (isEntrancePending) homeRow.post(::cascadeTiles)
         isEntrancePending = false
         homeRow.post { restoreFocus(target) }
@@ -294,7 +295,7 @@ class MainActivity : Activity(), PersonalizationActions {
     }
 
     private fun restoreFocus(target: FocusTarget?) {
-        if (tileMenu.isShowing || panel.isShowing) return
+        if (tileMenu.isShowing) return
         if (target == null) return focusFirstHomeTile()
         val adapter = target.row.adapter as AppAdapter
         val lastPosition = max(adapter.itemCount - 1, 0)
@@ -309,7 +310,6 @@ class MainActivity : Activity(), PersonalizationActions {
 
     private fun launchTile(tile: Tile) {
         if (tile.key == HIDDEN_ITEMS_KEY) return showHiddenItems()
-        if (tile.key == PERSONALIZATION_KEY) return panel.show()
         tile.launchIntent?.let(::startSafely)
     }
 
@@ -322,7 +322,6 @@ class MainActivity : Activity(), PersonalizationActions {
     }
 
     private fun openTileMenu(tile: Tile) {
-        if (tile.kind == TileKind.SHORTCUT) return
         val row = currentFocus?.parent as? RecyclerView
         pendingFocus = focusTargetOf(currentFocus)
         tileMenu.show(tile.label, tileMenuEntries(tile, row))
