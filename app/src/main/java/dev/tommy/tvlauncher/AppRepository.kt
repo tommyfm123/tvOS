@@ -76,7 +76,6 @@ class AppRepository(
             launchIntent = launchIntent,
             tileImage = tileImage,
             hasBanner = image != null,
-            glowColor = glowColorOf(tileImage),
             packageName = activityInfo.packageName,
             canUninstall = isUserInstalled(activityInfo.applicationInfo),
         )
@@ -103,7 +102,6 @@ class AppRepository(
             launchIntent = Intent(Intent.ACTION_VIEW, passthroughUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             tileImage = tileImage,
             hasBanner = true,
-            glowColor = glowColorOf(tileImage),
         )
     }
 

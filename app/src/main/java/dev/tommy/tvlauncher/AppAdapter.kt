@@ -1,6 +1,5 @@
 package dev.tommy.tvlauncher
 
-import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -68,7 +67,6 @@ class AppAdapter(
             tileImage.scaleType = if (boundTile.hasBanner) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
             tileImage.setImageDrawable(boundTile.tileImage.constantState?.newDrawable() ?: boundTile.tileImage)
             tileGlow.setImageBitmap(GlowMask.of(itemView.resources))
-            tileGlow.imageTintList = ColorStateList.valueOf(boundTile.glowColor)
             tileGlow.alpha = GLOW_ALPHA
             tileLabel.text = boundTile.label
             tileLabel.alpha = HIDDEN_ALPHA

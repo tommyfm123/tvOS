@@ -21,7 +21,7 @@ object GlowMask {
         val blur = resources.getDimension(R.dimen.tile_glow_blur)
         val offsetY = resources.getDimension(R.dimen.tile_glow_offset_y)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
+            color = Color.BLACK
             maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
         }
         val corner = resources.getDimension(R.dimen.tile_corner)

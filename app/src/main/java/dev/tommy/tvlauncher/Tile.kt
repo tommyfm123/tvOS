@@ -14,7 +14,6 @@ data class Tile(
     val launchIntent: Intent?,
     val tileImage: Drawable,
     val hasBanner: Boolean,
-    val glowColor: Int,
     val packageName: String? = null,
     val canUninstall: Boolean = false,
 )
