@@ -89,6 +89,7 @@ class AppAdapter(
 
         override fun onFocusChange(view: View, hasFocus: Boolean) {
             view.isSelected = hasFocus
+            if (hasFocus) UiSounds.play(UiSound.FOCUS)
             val scale = if (hasFocus) FOCUSED_SCALE else IDLE_SCALE
             val labelAlpha = if (hasFocus) FOCUSED_ALPHA else idleLabelAlpha
             val labelOffset = tileLabel.top + tileLabel.height / 2f - view.height / 2f
@@ -101,6 +102,7 @@ class AppAdapter(
         }
 
         override fun onClick(view: View) {
+            UiSounds.play(UiSound.SELECT)
             tile?.let(onTileClick)
         }
 

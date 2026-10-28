@@ -70,6 +70,7 @@ class GlassTabBar @JvmOverloads constructor(
     override fun onFocusChange(view: View, hasFocus: Boolean) {
         val alpha = if (hasFocus) FOCUSED_SELECTOR_ALPHA else IDLE_SELECTOR_ALPHA
         selector.animate().alpha(alpha).setDuration(EMPHASIS_ANIMATION_MS).start()
+        if (hasFocus) UiSounds.play(UiSound.FOCUS)
         if (hasFocus) selectTab(tabRow.indexOfChild(view))
     }
 

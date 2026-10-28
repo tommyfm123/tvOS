@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <ImageView
+        android:id="@+id/saver_wallpaper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <View
+        android:id="@+id/saver_dim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/black" />
+
+    <LinearLayout
+        android:id="@+id/saver_info"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_margin="@dimen/saver_margin"
+        android:orientation="vertical">
+
+        <TextClock
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-thin"
+            android:format12Hour="HH:mm"
+            android:format24Hour="HH:mm"
+            android:shadowColor="@color/text_shadow"
+            android:shadowRadius="18"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/saver_time_text_size" />
+
+        <TextClock
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:format12Hour="EEEE, d 'de' MMMM"
+            android:format24Hour="EEEE, d 'de' MMMM"
+            android:shadowColor="@color/text_shadow"
+            android:shadowRadius="12"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/saver_date_text_size" />
+
+        <LinearLayout
+            android:id="@+id/saver_weather"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/saver_weather_margin_top"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/saver_weather_icon"
+                android:layout_width="@dimen/saver_weather_icon_size"
+                android:layout_height="@dimen/saver_weather_icon_size"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:id="@+id/saver_weather_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/saver_weather_icon_gap"
+                android:fontFamily="sans-serif-medium"
+                android:shadowColor="@color/text_shadow"
+                android:shadowRadius="10"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/saver_date_text_size" />
+        </LinearLayout>
+    </LinearLayout>
+</merge>

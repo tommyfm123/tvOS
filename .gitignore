@@ -11,3 +11,5 @@ captures/
 .gstack/
 .claude/
 accessibility-backup.txt
+app/src/main/assets/wallpapers/*
+!app/src/main/assets/wallpapers/dark/

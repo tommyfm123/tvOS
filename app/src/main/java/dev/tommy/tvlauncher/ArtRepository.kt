@@ -34,6 +34,10 @@ class ArtRepository(private val context: Context) {
         ArtPreset(SPOTIFY_PRESET, R.string.art_spotify, R.drawable.art_spotify),
         ArtPreset(NETFLIX_PRESET, R.string.art_netflix, R.drawable.art_netflix),
     )
+    private val consoleKeywords = mapOf(
+        PLAYSTATION_PRESET to listOf("playstation", "ps5", "ps4", "ps3"),
+        XBOX_PRESET to listOf("xbox"),
+    )
     private val defaultArtByPackage = mapOf(
         NETFLIX_PACKAGE to PRESET_PREFIX + NETFLIX_PRESET,
         HBO_MAX_PACKAGE to PRESET_PREFIX + HBO_MAX_PRESET,
@@ -43,6 +47,12 @@ class ArtRepository(private val context: Context) {
     fun options(): List<ArtOption> = presetOptions() + fileOptions()
 
     fun defaultArtIdFor(packageName: String): String? = defaultArtByPackage[packageName]
+
+    fun detectArtId(deviceName: String?): String? {
+        val name = deviceName?.lowercase() ?: return null
+        val preset = consoleKeywords.entries.firstOrNull { entry -> entry.value.any { name.contains(it) } }?.key
+        return preset?.let { PRESET_PREFIX + it }
+    }
 
     fun load(artId: String): Drawable? = when {
         artId.startsWith(PRESET_PREFIX) -> loadPreset(artId.removePrefix(PRESET_PREFIX))

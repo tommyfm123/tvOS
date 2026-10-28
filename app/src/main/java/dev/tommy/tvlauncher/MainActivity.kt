@@ -3,7 +3,6 @@ package dev.tommy.tvlauncher
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -37,7 +36,7 @@ private const val MOVE_FORWARD = 1
 
 private class FocusTarget(val key: String, val row: RecyclerView, val fallbackPosition: Int)
 
-class MainActivity : Activity() {
+class MainActivity : Activity(), PersonalizationActions {
     private val loaderExecutor = Executors.newSingleThreadExecutor()
     private val homeAdapter = createAdapter(R.layout.item_app, alwaysShowLabel = false)
     private val appsAdapter = createAdapter(R.layout.item_app, alwaysShowLabel = false)
@@ -45,33 +44,43 @@ class MainActivity : Activity() {
     private val packageChangeReceiver = PackageChangeReceiver(::loadContent)
     private lateinit var customization: Customization
     private lateinit var artRepository: ArtRepository
+    private lateinit var wallpaperRepository: WallpaperRepository
     private lateinit var appRepository: AppRepository
-    private lateinit var blurredBitmap: Bitmap
     private lateinit var sharpWallpaper: ImageView
     private lateinit var blurredWallpaper: ImageView
+    private lateinit var wallpaperDim: View
     private lateinit var homeShelf: View
     private lateinit var tabBar: GlassTabBar
+    private lateinit var menuCard: GlassFrameLayout
+    private lateinit var panelCard: GlassFrameLayout
     private lateinit var tileMenu: TileMenu
+    private lateinit var panel: PersonalizationPanel
     private lateinit var homeRow: RecyclerView
     private lateinit var sections: List<View>
     private var selectedSection = HOME_SECTION_INDEX
     private var hiddenTiles: List<Tile> = emptyList()
     private var pendingFocus: FocusTarget? = null
     private var isEntrancePending = true
+    private var isWallpaperEntrancePending = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         customization = Customization(this)
         artRepository = ArtRepository(this)
+        wallpaperRepository = WallpaperRepository(this)
         appRepository = AppRepository(this, customization, artRepository)
-        bindWallpaper()
+        UiSounds.isEnabled = customization.soundsEnabled()
+        UiSounds.load(this)
+        bindViews()
         bindSections()
         bindTabBar()
         bindMenu()
+        bindPanel()
         prepareEntrance()
         playEntrance()
         registerReceiver(packageChangeReceiver, PackageChangeReceiver.intentFilter())
+        applyWallpaper(customization.wallpaperId())
         loadContent()
     }
 
@@ -83,12 +92,64 @@ class MainActivity : Activity() {
 
     @Deprecated("Home screen has nothing to go back to")
     override fun onBackPressed() {
-        if (tileMenu.isShowing) return tileMenu.dismiss()
+        if (tileMenu.isShowing) return dismissMenu()
+        if (panel.isShowing) return panel.hide()
         if (!tabBar.hasFocus()) tabBar.focusSelectedTab()
+    }
+
+    override fun onWallpaperSelected(id: String) = applyWallpaper(id)
+
+    override fun onEditCity() {
+        tileMenu.promptText(getString(R.string.city_title), customization.weatherCity()) { city ->
+            customization.setWeatherCity(city)
+            panel.refresh(CITY_ROW_TAG)
+        }
+    }
+
+    override fun onPreviewScreensaver() {
+        startSafely(Intent(this, ScreensaverPreviewActivity::class.java))
+    }
+
+    override fun onOpenScreensaverSettings() {
+        startSafely(Intent(Settings.ACTION_DREAM_SETTINGS))
+    }
+
+    override fun onPreviewConsoleNotice() {
+        val service = HomeRedirectService.instance
+        if (service == null) Toast.makeText(this, R.string.notice_needs_service, Toast.LENGTH_LONG).show() else service.previewConsoleNotice()
+    }
+
+    private fun dismissMenu() {
+        UiSounds.play(UiSound.BACK)
+        tileMenu.dismiss()
     }
 
     private fun createAdapter(layoutRes: Int, alwaysShowLabel: Boolean) =
         AppAdapter(layoutRes, alwaysShowLabel, ::launchTile, ::openTileMenu)
+
+    private fun applyWallpaper(id: String) {
+        loaderExecutor.execute {
+            val resolvedId = wallpaperRepository.resolveId(id)
+            val sharp = wallpaperRepository.loadSharp(resolvedId)
+            val blur = wallpaperRepository.loadBlur(resolvedId)
+            if (sharp == null || blur == null) return@execute
+            val luminance = wallpaperRepository.averageLuminance(blur)
+            runOnUiThread { showWallpaper(sharp, blur, luminance) }
+        }
+    }
+
+    private fun showWallpaper(sharp: Bitmap, blur: Bitmap, luminance: Float) {
+        sharpWallpaper.setImageBitmap(sharp)
+        blurredWallpaper.setImageBitmap(blur)
+        tabBar.setBackdrop(blur)
+        menuCard.setBackdrop(blur)
+        panelCard.setBackdrop(blur)
+        wallpaperDim.alpha = wallpaperDimAlpha(luminance)
+        if (!isWallpaperEntrancePending) return
+        isWallpaperEntrancePending = false
+        sharpWallpaper.animate().scaleX(VISIBLE_ALPHA).scaleY(VISIBLE_ALPHA).alpha(VISIBLE_ALPHA)
+            .setDuration(ENTRANCE_WALLPAPER_MS).setInterpolator(appleEaseOut).start()
+    }
 
     private fun prepareEntrance() {
         sharpWallpaper.scaleX = ENTRANCE_WALLPAPER_SCALE
@@ -100,8 +161,6 @@ class MainActivity : Activity() {
     }
 
     private fun playEntrance() {
-        sharpWallpaper.animate().scaleX(VISIBLE_ALPHA).scaleY(VISIBLE_ALPHA).alpha(VISIBLE_ALPHA)
-            .setDuration(ENTRANCE_WALLPAPER_MS).setInterpolator(appleEaseOut).start()
         revealView(tabBar, R.dimen.entrance_bar_offset, ENTRANCE_BAR_DELAY_MS)
         revealView(homeShelf, R.dimen.entrance_shelf_offset, ENTRANCE_SHELF_DELAY_MS)
     }
@@ -120,12 +179,13 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun bindWallpaper() {
+    private fun bindViews() {
         sharpWallpaper = findViewById(R.id.wallpaper_sharp)
-        homeShelf = findViewById(R.id.home_shelf)
-        blurredBitmap = BitmapFactory.decodeResource(resources, R.drawable.wallpaper_blur)
         blurredWallpaper = findViewById(R.id.wallpaper_blur)
-        blurredWallpaper.setImageBitmap(blurredBitmap)
+        wallpaperDim = findViewById(R.id.wallpaper_dim)
+        homeShelf = findViewById(R.id.home_shelf)
+        menuCard = findViewById(R.id.menu_card)
+        panelCard = findViewById(R.id.panel_card)
     }
 
     private fun bindSections() {
@@ -145,7 +205,6 @@ class MainActivity : Activity() {
 
     private fun bindTabBar() {
         tabBar = findViewById(R.id.tab_bar)
-        tabBar.setBackdrop(blurredBitmap)
         tabBar.setTabs(
             listOf(
                 TabSpec(getString(R.string.tab_home), R.drawable.ic_tab_home),
@@ -157,17 +216,28 @@ class MainActivity : Activity() {
     }
 
     private fun bindMenu() {
-        val card = findViewById<GlassFrameLayout>(R.id.menu_card)
-        card.setBackdrop(blurredBitmap)
         tileMenu = TileMenu(
             findViewById(R.id.menu_overlay),
-            card,
+            menuCard,
             findViewById(R.id.menu_title),
             findViewById(R.id.menu_input),
             findViewById(R.id.menu_scroll),
             findViewById(R.id.menu_stack),
             findViewById(R.id.menu_actions),
             findViewById(R.id.content_root),
+        )
+    }
+
+    private fun bindPanel() {
+        panel = PersonalizationPanel(
+            findViewById(R.id.panel_overlay),
+            panelCard,
+            findViewById(R.id.panel_rows),
+            findViewById(R.id.panel_scroll),
+            findViewById(R.id.main_layers),
+            customization,
+            wallpaperRepository,
+            this,
         )
     }
 
@@ -224,7 +294,7 @@ class MainActivity : Activity() {
     }
 
     private fun restoreFocus(target: FocusTarget?) {
-        if (tileMenu.isShowing) return
+        if (tileMenu.isShowing || panel.isShowing) return
         if (target == null) return focusFirstHomeTile()
         val adapter = target.row.adapter as AppAdapter
         val lastPosition = max(adapter.itemCount - 1, 0)
@@ -239,6 +309,7 @@ class MainActivity : Activity() {
 
     private fun launchTile(tile: Tile) {
         if (tile.key == HIDDEN_ITEMS_KEY) return showHiddenItems()
+        if (tile.key == PERSONALIZATION_KEY) return panel.show()
         tile.launchIntent?.let(::startSafely)
     }
 

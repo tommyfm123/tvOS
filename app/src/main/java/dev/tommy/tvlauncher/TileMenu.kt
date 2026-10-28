@@ -93,6 +93,7 @@ class TileMenu(
     }
 
     override fun onFocusChange(view: View, hasFocus: Boolean) {
+        if (hasFocus) UiSounds.play(UiSound.FOCUS)
         if (hasFocus) alignSelector(view, animate = true)
     }
 
@@ -106,6 +107,7 @@ class TileMenu(
     }
 
     private fun present(title: String) {
+        UiSounds.play(UiSound.OPEN)
         returnFocus = overlay.rootView.findFocus()
         isShowing = true
         titleView.text = title
@@ -191,6 +193,7 @@ class TileMenu(
     }
 
     private fun selectEntry(entry: MenuEntry) {
+        UiSounds.play(UiSound.SELECT)
         dismiss()
         entry.onSelected()
     }

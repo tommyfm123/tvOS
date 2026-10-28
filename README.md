@@ -45,14 +45,20 @@ Escrito en **Kotlin** con **Views nativas en XML**, sin Compose ni librerías pe
 **Contenido**
 - **Inicio:** apps pensadas para TV más las entradas HDMI.
 - **Apps:** grilla con todas las apps instaladas, incluidas las que no son de TV.
-- **Ajustes:** cards de vidrio con grano e iconos propios: Red, Imagen, Inicio al encender, Elementos ocultos y Todos los ajustes.
-- **Entradas HDMI:** tiles propios que cambian de entrada con el framework de TV de Android, sin depender de otra app.
+- **Ajustes:** cards de vidrio con grano e iconos propios: Personalización, Red, Imagen, Inicio al encender, Elementos ocultos y Todos los ajustes.
+- **Entradas HDMI:** tiles propios que cambian de entrada con el framework de TV de Android, sin depender de otra app. Si la tele reporta el nombre del dispositivo conectado, aparece junto al puerto y se asigna solo el logo de PlayStation o Xbox.
 
 **Personalización (mantené OK sobre cualquier tile)**
 - Abrir, mover a la izquierda o a la derecha, cambiar nombre, cambiar imagen, ocultar, ver información de la app y desinstalar (solo apps de usuario).
 - Los elementos ocultos se restauran desde **Ajustes → Elementos ocultos**.
 - Imágenes incluidas para PlayStation, Xbox, HBO Max, Spotify y Netflix. HBO Max, Spotify y Netflix se aplican automáticamente a su app.
 - Imágenes propias: cualquier PNG, JPG o WebP que copies a la carpeta de arte aparece en **Cambiar imagen** (ver [Imágenes propias](#imágenes-propias)).
+
+**Personalización (Ajustes → Personalización)**
+- **Fondos:** 12 fondos con versión desenfocada para el vidrio y oscurecido automático en los claros para que el texto se lea siempre. También podés sumar los tuyos (ver [Fondos propios](#fondos-propios)).
+- **Sonidos de navegación:** clics suaves al mover el foco, abrir y volver. Se pueden desactivar.
+- **Avisos de consola:** una pastilla de vidrio con el logo aparece sobre cualquier app cuando conectás algo por HDMI, con su nombre si la tele lo reporta. Requiere el servicio de [Inicio al encender](#abrirlo-con-home-y-al-encender-la-tele).
+- **Pantalla en reposo:** wallpaper con movimiento lento, reloj, fecha y clima. El bloque de información cambia de esquina cada 90 s. Se puede probar desde el mismo panel.
 
 ## Stack
 
@@ -61,6 +67,7 @@ Escrito en **Kotlin** con **Views nativas en XML**, sin Compose ni librerías pe
 | Lenguajes | **Kotlin** (lógica y UI), **XML** (layouts y recursos), **Kotlin DSL** (Gradle) |
 | UI | Views nativas con `RecyclerView`. Sin Compose |
 | Dependencias | Solo `androidx.recyclerview` |
+| Red | Solo para el clima de la pantalla en reposo (ver [Privacidad del clima](#privacidad-del-clima)) |
 | Build | Gradle 8.14, Android Gradle Plugin 8.7, Kotlin 2.0 |
 | SDK | `minSdk` 28, `targetSdk` 34, `compileSdk` 35 |
 
@@ -132,6 +139,37 @@ Marcar la app como predeterminada con `cmd role add-role-holder ... android.app.
 adb shell pm enable com.google.android.apps.tv.launcherx
 ```
 
+## Pantalla en reposo
+
+La app registra su propia pantalla en reposo. Para usarla como salvapantallas del sistema, abrí **Ajustes → Personalización → Elegir en el sistema** y elegí **tvOS**, o por adb:
+
+```bash
+adb shell settings put secure screensaver_components dev.tommy.tvlauncher/dev.tommy.tvlauncher.ScreensaverService
+adb shell settings put secure screensaver_enabled 1
+```
+
+Para volver al salvapantallas de Google TV:
+
+```bash
+adb shell settings put secure screensaver_components com.google.android.apps.tv.dreamx/.service.Backdrop
+```
+
+### Privacidad del clima
+
+- Si no elegís ciudad, la ubicación aproximada (ciudad) se obtiene a partir de tu IP con [ipwho.is](https://ipwho.is). Si escribís una ciudad en **Ciudad del clima**, no se consulta tu IP.
+- El clima se pide a [Open-Meteo](https://open-meteo.com), que no requiere clave ni cuenta. Se consulta cada 30 minutos como máximo, solo mientras se ve la pantalla en reposo.
+- Podés apagarlo con **Mostrar clima**: en ese caso no se hace ninguna consulta.
+
+## Fondos propios
+
+Copiá imágenes (PNG, JPG o WebP, idealmente 16:9 de 1920×1080) a la carpeta de fondos y aparecen en **Personalización → Fondo**. La versión desenfocada se genera sola.
+
+```bash
+adb push mi-fondo.jpg /sdcard/Android/data/dev.tommy.tvlauncher/files/wallpapers/
+```
+
+En el repositorio solo está el fondo **Oscuro**. Los demás viven en `app/src/main/assets/wallpapers/` y no se suben a git; cada carpeta lleva `sharp.jpg` (1920×1080), `blur.jpg` (960×540), `thumb.jpg` (320×180) y `label.txt` con el nombre.
+
 ## Imágenes propias
 
 Copiá las imágenes a la carpeta de arte de la app. Se recomienda formato 16:9, por ejemplo 640×360.
@@ -146,14 +184,22 @@ Después mantené OK sobre un tile, elegí **Cambiar imagen** y seleccioná el a
 
 ```
 app/src/main/java/dev/tommy/tvlauncher/
-├── MainActivity.kt          Secciones, foco, animación de apertura y menú
+├── MainActivity.kt          Secciones, foco, animación de apertura, fondos y menú
+├── PersonalizationPanel.kt  Panel de fondos, sonidos, avisos y pantalla en reposo
+├── WallpaperRepository.kt   Fondos incluidos y de la carpeta del usuario
+├── UiSounds.kt              Sonidos de navegación
+├── ScreensaverService.kt    Pantalla en reposo del sistema
+├── ScreensaverView.kt       Contenido de la pantalla en reposo (fondo, reloj, clima)
+├── WeatherRepository.kt     Clima con Open-Meteo y caché
+├── ConsoleWatcher.kt        Detecta dispositivos nuevos en los puertos HDMI
+├── ConsoleNotice.kt         Pastilla de aviso sobre cualquier app
 ├── AppRepository.kt         Apps, entradas HDMI, orden, nombres y arte
 ├── AppAdapter.kt            Tiles y tarjetas de Ajustes
 ├── GlassFrameLayout.kt      Material de vidrio: fondo desenfocado, tinte y borde
 ├── GlassTabBar.kt           Pill de secciones con selector deslizante
 ├── GlassBackdrop.kt         Mapeo del fondo desenfocado a cada superficie
 ├── TileMenu.kt              Menú contextual y entrada de texto
-├── Customization.kt         Preferencias: ocultos, orden, imágenes y nombres
+├── Customization.kt         Preferencias: ocultos, orden, imágenes, nombres y ajustes
 ├── ArtRepository.kt         Imágenes incluidas y carpeta de arte del usuario
 ├── PortRepository.kt        Entradas HDMI desde TvInputManager
 ├── PortArtFactory.kt        Imagen por defecto de los tiles HDMI
@@ -166,17 +212,20 @@ app/src/main/java/dev/tommy/tvlauncher/
 - El wallpaper desenfocado es un asset precalculado: no hay blur en tiempo de ejecución.
 - El selector del pill se anima moviendo sus límites directamente, sin pedir un nuevo layout en cada cuadro.
 - Las tres secciones permanecen medidas aunque estén ocultas, para que cambiar de una a otra no dispare un layout pesado.
-- La única dependencia es `androidx.recyclerview`.
+- La única dependencia es `androidx.recyclerview`. Los fondos se leen de `assets` bajo demanda: solo el elegido ocupa memoria.
+- Los sonidos son WAV cortos generados y cargados una vez en un `SoundPool`.
 
 ## Hoja de ruta
 
-- Detección automática de consolas por HDMI-CEC para asignar su logo.
-- Selector de wallpaper dentro de la app.
+- Logos de más consolas (Nintendo Switch) y detección por más nombres.
+- Fila de recientes y tarjeta de lo que está sonando.
+- Centro de control con accesos rápidos.
 - Traducciones.
 
 ## Créditos y avisos
 
 - Iconos de navegación y menús: [Lucide](https://lucide.dev), licencia ISC.
+- Clima: [Open-Meteo](https://open-meteo.com), con licencia CC BY 4.0 para uso no comercial.
 - Los logos de PlayStation, Xbox, HBO Max, Spotify y Netflix son marcas registradas de sus respectivos dueños y se incluyen solo para uso personal. Reemplazalos si publicás un fork.
 - Proyecto personal e independiente. No está afiliado ni respaldado por Apple, Google, Philips ni ninguna de las marcas mencionadas. El diseño toma como referencia las [pautas de Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/liquid-glass) de Apple.
 

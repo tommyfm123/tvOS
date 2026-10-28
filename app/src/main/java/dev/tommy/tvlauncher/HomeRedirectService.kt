@@ -14,19 +14,36 @@ private const val GOOGLE_TV_LAUNCHER_PACKAGE = "com.google.android.apps.tv.launc
 private const val HOME_ACTIVITY_SUFFIX = "HomeActivity"
 private const val REDIRECT_COOLDOWN_MS = 1500L
 private const val WAKE_LAUNCH_DELAY_MS = 700L
+private const val PREVIEW_PORT_NUMBER = 2
+private const val PREVIEW_DEVICE_NAME = "PlayStation 5"
 
 class HomeRedirectService : AccessibilityService() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val screenOnReceiver = ScreenOnReceiver(::scheduleLaunchAfterWake)
+    private val openLauncherTask = Runnable(::openLauncher)
+    private var customization: Customization? = null
+    private var artRepository: ArtRepository? = null
+    private var consoleNotice: ConsoleNotice? = null
+    private var consoleWatcher: ConsoleWatcher? = null
     private var lastRedirectAt = 0L
+    private var isReceiverRegistered = false
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        instance = this
+        customization = Customization(this)
+        artRepository = ArtRepository(this)
+        consoleNotice = ConsoleNotice(this)
+        consoleWatcher = ConsoleWatcher(this, ::announceConsole).also { it.start() }
         registerReceiver(screenOnReceiver, IntentFilter(Intent.ACTION_SCREEN_ON))
+        isReceiverRegistered = true
     }
 
     override fun onDestroy() {
-        unregisterReceiver(screenOnReceiver)
+        instance = null
+        consoleWatcher?.stop()
+        consoleNotice?.release()
+        if (isReceiverRegistered) unregisterReceiver(screenOnReceiver)
         mainHandler.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
@@ -37,8 +54,25 @@ class HomeRedirectService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
+    fun previewConsoleNotice() {
+        val port = PortInfo("", PREVIEW_PORT_NUMBER, PREVIEW_DEVICE_NAME, true)
+        showNotice(port)
+    }
+
+    private fun announceConsole(port: PortInfo) {
+        if (customization?.consoleNoticesEnabled() == true) showNotice(port)
+    }
+
+    private fun showNotice(port: PortInfo) {
+        val portLabel = getString(R.string.port_label, port.number)
+        val title = port.deviceName?.let { getString(R.string.console_connected, it) } ?: getString(R.string.port_connected, portLabel)
+        val repository = artRepository ?: return
+        val art = repository.detectArtId(port.deviceName)?.let(repository::load) ?: PortArtFactory.create(this, portLabel)
+        consoleNotice?.show(title, portLabel, art)
+    }
+
     private fun scheduleLaunchAfterWake() {
-        mainHandler.postDelayed(::openLauncher, WAKE_LAUNCH_DELAY_MS)
+        mainHandler.postDelayed(openLauncherTask, WAKE_LAUNCH_DELAY_MS)
     }
 
     private fun openLauncher() {
@@ -57,6 +91,11 @@ class HomeRedirectService : AccessibilityService() {
 
     private fun launcherIntent() = Intent(this, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
+    companion object {
+        var instance: HomeRedirectService? = null
+            private set
+    }
 }
 
 private class ScreenOnReceiver(private val onScreenOn: () -> Unit) : BroadcastReceiver() {

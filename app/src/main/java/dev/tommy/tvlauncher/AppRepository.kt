@@ -93,20 +93,27 @@ class AppRepository(
 
     private fun toPortTile(port: PortInfo): Tile {
         val key = PORT_KEY_PREFIX + port.inputId
-        val label = customization.labelFor(key) ?: context.getString(R.string.port_label, port.number)
-        val customArt = customization.artFor(key)?.let(artRepository::load)
+        val label = customization.labelFor(key) ?: defaultPortLabel(port)
+        val artId = customization.artFor(key) ?: artRepository.detectArtId(port.deviceName)
         val passthroughUri = TvContract.buildChannelUriForPassthroughInput(port.inputId)
         return Tile(
             key = key,
             kind = TileKind.PORT,
             label = label,
             launchIntent = Intent(Intent.ACTION_VIEW, passthroughUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            tileImage = customArt ?: PortArtFactory.create(context, label),
+            tileImage = artId?.let(artRepository::load) ?: PortArtFactory.create(context, label),
             hasBanner = true,
         )
     }
 
+    private fun defaultPortLabel(port: PortInfo): String {
+        val portLabel = context.getString(R.string.port_label, port.number)
+        val deviceName = port.deviceName?.takeIf { port.isConnected && it.isNotBlank() } ?: return portLabel
+        return context.getString(R.string.port_device_label, port.number, deviceName)
+    }
+
     private fun shortcutTiles() = listOf(
+        shortcutTile(R.string.shortcut_personalization, null, R.drawable.ic_card_personalization, PERSONALIZATION_KEY),
         shortcutTile(R.string.shortcut_network, Intent(Settings.ACTION_WIFI_SETTINGS), R.drawable.ic_card_network),
         shortcutTile(R.string.shortcut_picture, Intent(Settings.ACTION_DISPLAY_SETTINGS), R.drawable.ic_card_picture),
         shortcutTile(R.string.shortcut_startup, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), R.drawable.ic_card_startup),

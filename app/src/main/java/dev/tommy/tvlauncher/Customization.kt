@@ -7,6 +7,11 @@ private const val HIDDEN_KEYS_PREFERENCE = "hidden_keys"
 private const val ORDER_PREFERENCE = "order"
 private const val ART_PREFERENCE_PREFIX = "art:"
 private const val LABEL_PREFERENCE_PREFIX = "label:"
+private const val WALLPAPER_PREFERENCE = "wallpaper"
+private const val SOUNDS_PREFERENCE = "sounds_enabled"
+private const val CONSOLE_NOTICES_PREFERENCE = "console_notices_enabled"
+private const val WEATHER_PREFERENCE = "weather_enabled"
+private const val WEATHER_CITY_PREFERENCE = "weather_city"
 private const val ORDER_SEPARATOR = "\n"
 
 class Customization(context: Context) {
@@ -34,6 +39,26 @@ class Customization(context: Context) {
     fun labelFor(key: String): String? = preferences.getString(LABEL_PREFERENCE_PREFIX + key, null)
 
     fun setLabel(key: String, label: String?) = setOrRemove(LABEL_PREFERENCE_PREFIX + key, label?.trim()?.ifEmpty { null })
+
+    fun wallpaperId(): String = preferences.getString(WALLPAPER_PREFERENCE, DEFAULT_WALLPAPER_ID).orEmpty()
+
+    fun setWallpaperId(id: String) = setOrRemove(WALLPAPER_PREFERENCE, id)
+
+    fun soundsEnabled() = preferences.getBoolean(SOUNDS_PREFERENCE, true)
+
+    fun setSoundsEnabled(enabled: Boolean) = preferences.edit().putBoolean(SOUNDS_PREFERENCE, enabled).apply()
+
+    fun consoleNoticesEnabled() = preferences.getBoolean(CONSOLE_NOTICES_PREFERENCE, true)
+
+    fun setConsoleNoticesEnabled(enabled: Boolean) = preferences.edit().putBoolean(CONSOLE_NOTICES_PREFERENCE, enabled).apply()
+
+    fun weatherEnabled() = preferences.getBoolean(WEATHER_PREFERENCE, true)
+
+    fun setWeatherEnabled(enabled: Boolean) = preferences.edit().putBoolean(WEATHER_PREFERENCE, enabled).apply()
+
+    fun weatherCity(): String = preferences.getString(WEATHER_CITY_PREFERENCE, "").orEmpty()
+
+    fun setWeatherCity(city: String) = setOrRemove(WEATHER_CITY_PREFERENCE, city.trim().ifEmpty { null })
 
     private fun setOrRemove(preferenceKey: String, value: String?) {
         val editor = preferences.edit()
