@@ -9,8 +9,9 @@
     <dimen name="tile_glow_margin">-40dp</dimen>
     <dimen name="tile_glow_width">272dp</dimen>
     <dimen name="tile_glow_height">188dp</dimen>
-    <dimen name="tile_glow_blur">32dp</dimen>
-    <dimen name="tile_glow_offset_y">10dp</dimen>
+    <dimen name="tile_glow_blur">24dp</dimen>
+    <dimen name="tile_glow_inset">40dp</dimen>
+    <dimen name="tile_glow_offset_y">16dp</dimen>
     <dimen name="fade_edge_row">96dp</dimen>
     <dimen name="fade_edge_list">48dp</dimen>
     <dimen name="tile_icon_padding">22dp</dimen>

@@ -25,7 +25,8 @@ object GlowMask {
             maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
         }
         val corner = resources.getDimension(R.dimen.tile_corner)
-        val tileBounds = RectF(margin, margin + offsetY, margin + tileWidth, margin + offsetY + tileHeight)
+        val inset = resources.getDimension(R.dimen.tile_glow_inset)
+        val tileBounds = RectF(margin + inset, margin + offsetY, margin + tileWidth - inset, margin + offsetY + tileHeight)
         Canvas(bitmap).drawRoundRect(tileBounds, corner, corner, paint)
         return bitmap
     }
