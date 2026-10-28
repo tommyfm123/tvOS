@@ -13,32 +13,38 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <ImageView
-                android:id="@+id/wallpaper_sharp"
+            <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:importantForAccessibility="no"
-                android:scaleType="centerCrop" />
+                android:layerType="hardware">
 
-            <ImageView
-                android:id="@+id/wallpaper_blur"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:alpha="0"
-                android:importantForAccessibility="no"
-                android:scaleType="centerCrop" />
+                <ImageView
+                    android:id="@+id/wallpaper_sharp"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop" />
 
-            <View
-                android:id="@+id/wallpaper_dim"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:alpha="0"
-                android:background="@android:color/black" />
+                <ImageView
+                    android:id="@+id/wallpaper_blur"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:alpha="0"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop" />
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/scrim" />
+                <View
+                    android:id="@+id/wallpaper_dim"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:alpha="0"
+                    android:background="@android:color/black" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/scrim" />
+            </FrameLayout>
 
             <FrameLayout
                 android:id="@+id/section_home"

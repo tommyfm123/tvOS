@@ -43,6 +43,7 @@
     <string name="row_choose_saver">Usar como protector de pantalla</string>
     <string name="saver_applied">tvOS es ahora tu protector de pantalla</string>
     <string name="saver_guide">Elegí «tvOS» en Preferencias del dispositivo → Protector de pantalla</string>
+    <string name="row_navigation_sounds">Sonidos al navegar</string>
     <string name="row_rotate">Rotar fondos</string>
     <string name="row_rotate_interval">Cambiar cada</string>
     <string name="rotation_automatic">Rotación automática</string>

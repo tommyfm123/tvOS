@@ -11,6 +11,7 @@ private const val WALLPAPER_PREFERENCE = "wallpaper"
 private const val CONSOLE_NOTICES_PREFERENCE = "console_notices_enabled"
 private const val ROTATION_PREFERENCE = "rotation_enabled"
 private const val ROTATION_MINUTES_PREFERENCE = "rotation_minutes"
+private const val NAVIGATION_SOUNDS_PREFERENCE = "navigation_sounds_enabled"
 private const val WEATHER_PREFERENCE = "weather_enabled"
 private const val WEATHER_CITY_PREFERENCE = "weather_city"
 private const val ORDER_SEPARATOR = "\n"
@@ -59,6 +60,10 @@ class Customization(context: Context) {
     fun consoleNoticesEnabled() = preferences.getBoolean(CONSOLE_NOTICES_PREFERENCE, true)
 
     fun setConsoleNoticesEnabled(enabled: Boolean) = preferences.edit().putBoolean(CONSOLE_NOTICES_PREFERENCE, enabled).apply()
+
+    fun navigationSoundsEnabled() = preferences.getBoolean(NAVIGATION_SOUNDS_PREFERENCE, true)
+
+    fun setNavigationSoundsEnabled(enabled: Boolean) = preferences.edit().putBoolean(NAVIGATION_SOUNDS_PREFERENCE, enabled).apply()
 
     fun weatherEnabled() = preferences.getBoolean(WEATHER_PREFERENCE, true)
 

@@ -32,6 +32,7 @@ interface SettingsActions {
     fun onWallpaperChanged()
     fun onEditCity()
     fun onWeatherChanged()
+    fun onNavigationSoundsChanged()
     fun onStartIntent(intent: Intent)
     fun onUseAsScreensaver()
     fun onPreviewConsoleNotice()
@@ -79,6 +80,7 @@ class SettingsPanel(
         rows.addView(sectionTitle(context.getString(R.string.section_general)))
         rows.addView(switchRow(R.drawable.ic_row_palette, R.string.row_rotate, customization.rotationEnabled(), ::changeRotation))
         rows.addView(intervalRow().also { intervalRow = it })
+        rows.addView(switchRow(R.drawable.ic_row_sound, R.string.row_navigation_sounds, customization.navigationSoundsEnabled(), ::changeNavigationSounds))
         rows.addView(switchRow(R.drawable.ic_row_console, R.string.row_console_notices, customization.consoleNoticesEnabled(), customization::setConsoleNoticesEnabled))
         rows.addView(actionRow(R.drawable.ic_row_play, R.string.row_preview_notice, null, actions::onPreviewConsoleNotice))
         rows.addView(switchRow(R.drawable.ic_weather_partly_day, R.string.row_weather, customization.weatherEnabled(), ::changeWeather))
@@ -160,6 +162,11 @@ class SettingsPanel(
         val selectedId = wallpaperRepository.resolveId(customization.wallpaperId())
         rows.findViewWithTag<TextView>(WALLPAPER_TITLE_TAG)?.text = wallpaperTitle(options, selectedId)
         thumbnails.forEach { it.isActivated = !customization.rotationEnabled() && it.tag == selectedId }
+    }
+
+    private fun changeNavigationSounds(enabled: Boolean) {
+        customization.setNavigationSoundsEnabled(enabled)
+        actions.onNavigationSoundsChanged()
     }
 
     private fun changeWeather(enabled: Boolean) {

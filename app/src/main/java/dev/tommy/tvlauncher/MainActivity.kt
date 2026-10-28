@@ -91,6 +91,7 @@ class MainActivity : Activity(), SettingsActions {
         playEntrance()
         registerReceiver(packageChangeReceiver, PackageChangeReceiver.intentFilter())
         applyWallpaper()
+        applyNavigationSounds()
         loadContent()
     }
 
@@ -140,6 +141,8 @@ class MainActivity : Activity(), SettingsActions {
 
     override fun onWeatherChanged() = homeWeather.refresh()
 
+    override fun onNavigationSoundsChanged() = applyNavigationSounds()
+
     override fun onStartIntent(intent: Intent) = startSafely(intent)
 
     override fun onPreviewConsoleNotice() {
@@ -160,6 +163,10 @@ class MainActivity : Activity(), SettingsActions {
         Settings.Secure.putString(contentResolver, SCREENSAVER_COMPONENTS_SETTING, component)
         Settings.Secure.putInt(contentResolver, SCREENSAVER_ENABLED_SETTING, 1)
         Toast.makeText(this, R.string.saver_applied, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun applyNavigationSounds() {
+        window.decorView.isSoundEffectsEnabled = customization.navigationSoundsEnabled()
     }
 
     private fun scheduleRotation() {

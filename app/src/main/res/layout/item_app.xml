@@ -32,7 +32,6 @@
             android:layout_width="@dimen/tile_width"
             android:layout_height="@dimen/tile_height"
             android:clipToOutline="true"
-            android:elevation="@dimen/tile_elevation"
             android:foreground="@drawable/tile_border"
             android:importantForAccessibility="no" />
     </FrameLayout>
