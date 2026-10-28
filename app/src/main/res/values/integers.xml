@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <integer name="menu_max_rows">7</integer>
-    <integer name="panel_row_fade_in_ms">140</integer>
-    <integer name="panel_row_fade_out_ms">220</integer>
+    <integer name="panel_row_fade_in_ms">70</integer>
+    <integer name="panel_row_fade_out_ms">140</integer>
 </resources>

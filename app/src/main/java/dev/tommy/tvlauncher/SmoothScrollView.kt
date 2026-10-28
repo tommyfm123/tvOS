@@ -6,7 +6,7 @@ import android.util.AttributeSet
 import android.widget.ScrollView
 import kotlin.math.max
 
-private const val SCROLL_ANIMATION_MS = 220L
+private const val SCROLL_ANIMATION_MS = 130L
 private const val SCROLL_Y_PROPERTY = "scrollY"
 
 class SmoothScrollView @JvmOverloads constructor(

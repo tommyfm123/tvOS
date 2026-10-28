@@ -16,11 +16,11 @@ import android.widget.TextView
 import java.util.concurrent.Executor
 
 private const val THUMB_FOCUS_SCALE = 1.06f
-private const val THUMB_FOCUS_MS = 160L
+private const val THUMB_FOCUS_MS = 90L
 private const val FULL_SCALE = 1f
 private const val PANEL_FONT_FAMILY = "sans-serif-medium"
 private const val WALLPAPER_TITLE_TAG = "wallpaper-title"
-private const val LAYOUT_TRANSITION_MS = 240L
+private const val LAYOUT_TRANSITION_MS = 160L
 private val ROTATION_CHOICES = listOf(
     10 to R.string.rotation_10_minutes,
     DEFAULT_ROTATION_MINUTES to R.string.rotation_30_minutes,

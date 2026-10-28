@@ -11,7 +11,7 @@ private const val FOCUSED_SCALE = 1.1f
 private const val IDLE_SCALE = 1f
 private const val FOCUSED_ALPHA = 1f
 private const val HIDDEN_ALPHA = 0f
-private const val FOCUS_ANIMATION_MS = 150L
+private const val FOCUS_ANIMATION_MS = 90L
 private const val GLOW_ALPHA = 0.4f
 
 class AppAdapter(

@@ -11,8 +11,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.roundToInt
 
-private const val SELECTOR_ANIMATION_MS = 260L
-private const val EMPHASIS_ANIMATION_MS = 160L
+private const val SELECTOR_ANIMATION_MS = 160L
+private const val EMPHASIS_ANIMATION_MS = 100L
 private const val FOCUSED_SELECTOR_ALPHA = 1f
 private const val IDLE_SELECTOR_ALPHA = 0.55f
 private const val SELECTED_TAB_ALPHA = 1f

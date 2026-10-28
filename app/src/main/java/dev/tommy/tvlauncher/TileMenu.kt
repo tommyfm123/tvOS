@@ -13,8 +13,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-private const val MENU_ANIMATION_MS = 260L
-private const val SELECTOR_ANIMATION_MS = 200L
+private const val MENU_ANIMATION_MS = 180L
+private const val SELECTOR_ANIMATION_MS = 120L
 private const val MENU_SOURCE_SCALE = 0.4f
 private const val MENU_FONT_FAMILY = "sans-serif-medium"
 private const val VISIBLE_ALPHA = 1f

@@ -103,7 +103,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <androidx.recyclerview.widget.RecyclerView
+                <dev.tommy.tvlauncher.FastRecyclerView
                     android:id="@+id/home_row"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -124,7 +124,7 @@
                 android:layout_height="match_parent"
                 android:visibility="invisible">
 
-                <androidx.recyclerview.widget.RecyclerView
+                <dev.tommy.tvlauncher.FastRecyclerView
                     android:id="@+id/apps_grid"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
